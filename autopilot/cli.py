@@ -3,22 +3,31 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from rich.console import Console
+from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from autopilot.agent import Agent, StepEvent
-from autopilot.cases import BugCase, CaseError, checkout_case, load_case, run_hidden_tests
+from autopilot.agent import Agent, AgentResult, StepEvent
+from autopilot.cases import BugCase, CaseError, checkout_case, load_case
 from autopilot.config import ConfigError, load_providers
+from autopilot.github_client import (
+    GitHubClient, GitHubError, Issue, IssueRef, build_pr, check_owner_allowed, parse_allowed_owners,
+    parse_issue_url,
+)
 from autopilot.llm import LLM
+from autopilot.replay import ReplayError, check_saved_run, load_saved_run
 from autopilot.sandbox import Sandbox, SandboxError
 from autopilot.trajectory import Trajectory
+from autopilot.verifier import DEFAULT_MAX_DIFF_LINES, VerificationReport, is_ignored_path, parse_diff, verify
 
 console = Console()
 
@@ -62,25 +71,128 @@ def token_table(breakdown: dict[str, int], prompt_total: int) -> Table:
     return table
 
 
-def cmd_fix(args: argparse.Namespace) -> int:
-    """Run the agent on an issue against a local folder, a git repo or a bug case."""
-    case: BugCase | None = None
+STATUS_STYLE = {"pass": ("✓ pass", "green"), "fail": ("✗ fail", "red"),
+                "warn": ("! warn", "yellow"), "skip": ("– skip", "dim")}
+VERDICT_STYLE = {"verified": "bold green", "unverified": "bold yellow", "rejected": "bold red"}
+REPLAY_DIFF = ".autopilot_replay.diff"
+
+
+def verification_table(report: VerificationReport) -> Table:
+    """The verifier's checks as a ✓/✗ table."""
+    title = Text.assemble("Verification: ", (report.verdict.upper(), VERDICT_STYLE[report.verdict]))
+    table = Table(title=title, title_justify="left")
+    table.add_column("check")
+    table.add_column("result")
+    table.add_column("details", overflow="fold")
+    for check in report.checks:
+        label, style = STATUS_STYLE[check.status]
+        table.add_row(check.name, Text(label, style=style), check.reason)
+    return table
+
+
+def _changed_files(sb: Sandbox) -> tuple[dict[str, str | None], dict[str, tuple[str, int, int]]]:
+    """The agent's changes: path -> new content (None = deleted), and path -> (status, +lines, -lines)."""
+    contents: dict[str, str | None] = {}
+    stats: dict[str, tuple[str, int, int]] = {}
+    for change in parse_diff(sb.diff().output):
+        if is_ignored_path(change.path):
+            continue
+        contents[change.path] = None if change.status == "deleted" else sb.read_text(change.path)
+        stats[change.path] = (change.status, len(change.added), change.removed)
+    return contents, stats
+
+
+IssueSource = tuple[str, str, BugCase | None, Issue | None, IssueRef | None]
+
+
+def _load_issue(args: argparse.Namespace) -> IssueSource | int:
+    """Resolve the issue text from a bug case, a GitHub issue URL or a markdown file."""
     if args.case:
         try:
             case = load_case(args.case)
         except CaseError as exc:
             console.print(f"[red]{exc}[/]")
             return 2
-        issue_text, issue_label = case.issue_text, f"case {case.case_id}"
-    else:
-        if not args.issue:
-            console.print("[red]--issue is required with --local or --repo[/]")
+        return case.issue_text, f"case {case.case_id}", case, None, None
+    if args.issue_url:
+        try:
+            ref = parse_issue_url(args.issue_url)
+            if args.open_pr:  # fail fast, before spending any LLM quota
+                check_owner_allowed(ref.owner, parse_allowed_owners(os.getenv("PR_ALLOWED_OWNERS")))
+            issue = GitHubClient(os.getenv("GITHUB_TOKEN", "")).fetch_issue(ref)
+        except GitHubError as exc:
+            console.print(f"[red]{exc}[/]")
             return 2
-        issue_path = Path(args.issue)
-        if not issue_path.is_file():
-            console.print(f"[red]Issue file not found: {issue_path}[/]")
+        if issue.private:
+            console.print("[red]Private repositories are not supported: the sandbox clones without a "
+                          "token, so the token never enters it.[/]")
             return 2
-        issue_text, issue_label = issue_path.read_text(encoding="utf-8"), str(issue_path)
+        return issue.as_markdown(), issue.html_url, None, issue, ref
+    if not args.issue:
+        console.print("[red]--issue is required with --local or --repo[/]")
+        return 2
+    issue_path = Path(args.issue)
+    if not issue_path.is_file():
+        console.print(f"[red]Issue file not found: {issue_path}[/]")
+        return 2
+    return issue_path.read_text(encoding="utf-8"), str(issue_path), None, None, None
+
+
+def cmd_from_run(args: argparse.Namespace) -> int:
+    """Open a PR from a saved, reviewed run: replay its diff, re-verify, no LLM calls at all."""
+    try:
+        ref = parse_issue_url(args.issue_url)
+        check_owner_allowed(ref.owner, parse_allowed_owners(os.getenv("PR_ALLOWED_OWNERS")))
+        saved = load_saved_run(args.from_run)
+        client = GitHubClient(os.getenv("GITHUB_TOKEN", ""))
+        issue = client.fetch_issue(ref)
+        head_sha = client.branch_head(ref, issue.default_branch)
+        check_saved_run(saved, ref, head_sha)
+    except (GitHubError, ReplayError) as exc:
+        console.print(f"[red]Refusing --from-run: {exc}[/]")
+        return 2
+    if issue.private:
+        console.print("[red]Private repositories are not supported.[/]")
+        return 2
+    base_sha = str(saved.base_sha)
+    console.print(f"Run [bold]{saved.path}[/] matches {issue.html_url} and {issue.default_branch} @ {base_sha[:10]}.")
+    try:
+        with Sandbox() as sb:
+            console.print(f"Cloning {issue.clone_url} at {base_sha[:10]} and replaying the saved diff…")
+            res = sb.clone(issue.clone_url, base_sha)
+            if not res.ok or sb.exec("git rev-parse HEAD").output.strip() != base_sha:
+                console.print(Panel(Text(res.output), title="[red]Could not check out the run's base commit"))
+                return 1
+            sb.install()
+            sb.write_file(REPLAY_DIFF, saved.diff)
+            applied = sb.exec(f"git apply --whitespace=nowarn {REPLAY_DIFF} && rm -f {REPLAY_DIFF}")
+            if not applied.ok:
+                console.print(Panel(Text(applied.output), title="[red]The saved diff no longer applies"))
+                return 1
+            contents, file_stats = _changed_files(sb)
+            console.rule("[bold]Verifier (replayed diff)")
+            report = verify(sb, max_diff_lines=args.max_diff_lines)
+    except SandboxError as exc:
+        console.print(f"[red]{exc}[/]")
+        return 1
+    console.print(verification_table(report))
+    return _pull_request(args, issue, ref, saved.result, report, base_sha, contents, file_stats)
+
+
+def cmd_fix(args: argparse.Namespace) -> int:
+    """Run the agent on an issue, verify the fix independently and, optionally, open a PR."""
+    if args.open_pr and not args.issue_url:
+        console.print("[red]--open-pr only works with --issue-url[/]")
+        return 2
+    if args.from_run:
+        if not (args.issue_url and args.open_pr):
+            console.print("[red]--from-run needs --issue-url and --open-pr[/]")
+            return 2
+        return cmd_from_run(args)
+    loaded = _load_issue(args)
+    if isinstance(loaded, int):
+        return loaded
+    issue_text, issue_label, case, issue, ref = loaded
 
     try:
         providers = load_providers()
@@ -93,20 +205,22 @@ def cmd_fix(args: argparse.Namespace) -> int:
     traj = Trajectory(meta={
         "issue": issue_label,
         "case_id": case.case_id if case else None,
-        "source": case.repo if case else (args.local or args.repo),
-        "ref": case.base_commit if case else args.ref,
+        "source": case.repo if case else (issue.clone_url if issue else (args.local or args.repo)),
+        "ref": case.base_commit if case else (issue.default_branch if issue else args.ref),
         "max_steps": args.max_steps,
         "providers": [f"{p.name}:{p.model}" for p in providers],
     })
 
     hidden: dict[str, str] = {}
-    hidden_ok: bool | None = None  # None = no hidden tests (not a case)
-    hidden_output = ""
     try:
         with Sandbox(test_cmd=case.test_cmd if case else None) as sb:
             if case:
                 console.print(f"Case [bold]{case.case_id}[/]: cloning {case.repo} at {case.base_commit[:10]}…")
                 res, hidden = checkout_case(sb, case)
+            elif issue:
+                console.print(f"Issue [bold]{issue.html_url}[/]: cloning {issue.clone_url} "
+                              f"({issue.default_branch})…")
+                res = sb.clone(issue.clone_url, issue.default_branch)
             elif args.local:
                 console.print(f"Copying [bold]{args.local}[/] into the sandbox…")
                 res = sb.copy_in(args.local)
@@ -116,6 +230,7 @@ def cmd_fix(args: argparse.Namespace) -> int:
             if not res.ok:
                 console.print(Panel(Text(res.output), title="[red]Setup failed"))
                 return 1
+            base_sha = sb.exec("git rev-parse HEAD").output.strip()
             console.print("Installing dependencies (best effort)…")
             sb.install()
 
@@ -123,38 +238,37 @@ def cmd_fix(args: argparse.Namespace) -> int:
             agent = Agent(llm, max_steps=args.max_steps, trajectory=traj, on_event=show_step)
             result = agent.run(issue_text, sb)
 
-            console.rule("[bold]Independent verification")
-            verify = sb.run_tests()
-            verified = verify.ok
-            if case:
-                # Last, so the agent's tree is judged first; the agent never sees these files.
-                console.rule("[bold]Upstream hidden tests")
-                hidden_run = run_hidden_tests(sb, hidden)
-                hidden_ok, hidden_output = hidden_run.ok, hidden_run.output
+            contents, file_stats = _changed_files(sb)  # before verifying: hidden tests overwrite files
+            console.rule("[bold]Verifier")
+            report = verify(sb, hidden=hidden or None, max_diff_lines=args.max_diff_lines)
     except SandboxError as exc:
         console.print(f"[red]{exc}[/]")
         return 1
 
-    resolved = verified and hidden_ok is not False
-    record: dict[str, Any] = {**result.as_dict(), "verified": verified, "verify_output": verify.output}
+    record: dict[str, Any] = {**result.as_dict(), "verdict": report.verdict, "verification": report.as_dict(),
+                              "base_sha": base_sha, "issue_url": issue.html_url if issue else None}
     if case:
-        record |= {"case_id": case.case_id, "hidden_tests_passed": hidden_ok,
-                   "hidden_output": hidden_output, "resolved": resolved}
+        hidden_check = next(c for c in report.checks if c.name == "Hidden upstream tests")
+        record |= {"case_id": case.case_id, "hidden_tests_passed": hidden_check.status == "pass",
+                   "resolved": report.verdict == "verified"}
     traj.save_result(record, result.diff)
-    console.print(Panel(Text(verify.output.strip()[-2000:]), title="pytest (full suite)"))
-    console.print("[bold green]PASS[/] full test suite" if verified else "[bold red]FAIL[/] full test suite")
-    if hidden_ok is not None:
-        console.print(Panel(Text(hidden_output.strip()[-1500:]), title="pytest (upstream hidden tests)"))
-        console.print("[bold green]PASS[/] upstream hidden tests" if hidden_ok else "[bold red]FAIL[/] upstream hidden tests")
+    (traj.dir / "verification.json").write_text(json.dumps(report.as_dict(), indent=2), encoding="utf-8")
 
+    _print_summary(args, result, report, traj)
+    console.print(verification_table(report))
+    if issue and ref:
+        return _pull_request(args, issue, ref, result.as_dict(), report, base_sha, contents, file_stats)
+    return 0 if result.status == "finished" and report.verdict == "verified" else 1
+
+
+def _print_summary(args: argparse.Namespace, result: AgentResult, report: VerificationReport,
+                   traj: Trajectory) -> None:
+    """The run's outcome, token split and diff."""
     u = result.usage
     table = Table.grid(padding=(0, 2))
     colour = {"finished": "green", "step_limit": "yellow"}.get(result.status, "red")
     table.add_row("Status", Text(result.status, style=f"bold {colour}"))
-    table.add_row("Full suite", Text("PASS" if verified else "FAIL", style="green" if verified else "red"))
-    if hidden_ok is not None:
-        table.add_row("Hidden tests", Text("PASS" if hidden_ok else "FAIL", style="green" if hidden_ok else "red"))
-        table.add_row("Resolved", Text("YES" if resolved else "NO", style="bold green" if resolved else "bold red"))
+    table.add_row("Verdict", Text(report.summary, style=VERDICT_STYLE[report.verdict]))
     table.add_row("Steps", f"{result.steps}/{args.max_steps}")
     table.add_row("LLM calls", f"{u['calls']} {u['calls_per_provider']}")
     table.add_row("Tokens", f"prompt={u['prompt_tokens']} completion={u['completion_tokens']}")
@@ -165,7 +279,37 @@ def cmd_fix(args: argparse.Namespace) -> int:
     if result.token_breakdown:
         console.print(token_table(result.token_breakdown, u["prompt_tokens"]))
     console.print(Panel(Syntax(result.diff.strip() or "(no changes)", "diff"), title="Diff"))
-    return 0 if result.status == "finished" and resolved else 1
+
+
+def _pull_request(args: argparse.Namespace, issue: Issue, ref: IssueRef, result: dict[str, Any],
+                  report: VerificationReport, base_sha: str, contents: dict[str, str | None],
+                  file_stats: dict[str, tuple[str, int, int]]) -> int:
+    """Show the PR (dry run by default), or open/update it when every condition holds."""
+    draft = build_pr(issue, result, report, file_stats)
+    console.rule("[bold]Pull request" + ("" if args.open_pr else " (dry run)"))
+    console.print(f"[bold]Repo:[/]   {ref.full_name} (base: {issue.default_branch} @ {base_sha[:10]})")
+    console.print(f"[bold]Branch:[/] {draft.branch}")
+    console.print(f"[bold]Title:[/]  {draft.title}")
+    console.print("[bold]Files:[/]  " + (", ".join(contents) or "(none)"))
+    console.print(Panel(Markdown(draft.body), title="PR description"))
+    if not args.open_pr:
+        console.print("[yellow]Dry run: nothing was pushed. Re-run with --open-pr to open this PR.[/]")
+        return 0 if report.verdict == "verified" else 1
+    if report.verdict != "verified":
+        console.print(f"[red]Not opening a PR: the verifier verdict is '{report.verdict}', not 'verified'.[/]")
+        return 1
+    if not contents:
+        console.print("[red]Not opening a PR: there are no changes.[/]")
+        return 1
+    try:
+        check_owner_allowed(ref.owner, parse_allowed_owners(os.getenv("PR_ALLOWED_OWNERS")))
+        pr = GitHubClient(os.getenv("GITHUB_TOKEN", "")).publish(
+            ref, draft, base_sha=base_sha, files=contents, base_branch=issue.default_branch)
+    except GitHubError as exc:
+        console.print(f"[red]{exc}[/]")
+        return 1
+    console.print(f"[bold green]{'Opened' if pr.created else 'Updated'} PR #{pr.number}:[/] {pr.url}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -177,9 +321,18 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--local", help="local folder to copy into the sandbox")
     src.add_argument("--repo", help="git URL to clone into the sandbox")
     src.add_argument("--case", help="bug case directory, e.g. cases/<case_id> (repo, commit and issue)")
+    src.add_argument("--issue-url", help="GitHub issue URL: fetch the issue and clone its repository")
     fix.add_argument("--issue", help="markdown file with the issue (first line = title); not used with --case")
     fix.add_argument("--ref", default=None, help="branch/tag/commit to check out (with --repo)")
     fix.add_argument("--max-steps", type=int, default=25, help="hard cap on LLM steps (default 25)")
+    fix.add_argument("--max-diff-lines", type=int, default=DEFAULT_MAX_DIFF_LINES,
+                     help=f"verifier limit on changed source lines (default {DEFAULT_MAX_DIFF_LINES})")
+    fix.add_argument("--open-pr", action="store_true",
+                     help="with --issue-url: open the PR if verified and the owner is allowlisted "
+                          "(default: a dry run that only shows the PR)")
+    fix.add_argument("--from-run", metavar="RUN_DIR",
+                     help="with --issue-url --open-pr: open the PR from a saved run (runs/<run_id>) "
+                          "instead of running the agent again; replays and re-verifies its diff, no LLM calls")
     args = parser.parse_args(argv)
     if args.command == "fix":
         return cmd_fix(args)

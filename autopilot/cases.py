@@ -17,7 +17,6 @@ OPTIONAL = ("case_id", "issue_url", "test_cmd", "difficulty", "notes")
 DIFFICULTIES = ("easy", "medium", "hard")
 _SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 _TMP = ".autopilot_hidden_tmp"
-NO_TESTS_COLLECTED = 5  # pytest exit code
 
 
 class CaseError(ValueError):
@@ -123,21 +122,3 @@ def checkout_case(sb: Any, case: BugCase) -> tuple[CmdResult, dict[str, str]]:
         f"git commit -q -m {shlex.quote('base ' + case.base_commit[:12])}"
     )
     return res, hidden
-
-
-def run_hidden_tests(sb: Any, hidden: dict[str, str]) -> CmdResult:
-    """Copy the upstream tests over the agent's tree and run them.
-
-    If they define no tests themselves (e.g. a shared mixin in tests/__init__.py),
-    pytest collects nothing, so the full suite is run instead.
-    """
-    for path, content in hidden.items():
-        res = sb.write_file(path, content)
-        if not res.ok:
-            return CmdResult(1, f"could not write hidden test {path}: {res.output}")
-    targets = [p for p in hidden if not p.endswith("__init__.py")]
-    results = [sb.run_tests(t) for t in targets]
-    if not results or all(r.exit_code == NO_TESTS_COLLECTED for r in results):
-        return sb.run_tests()
-    failed = next((r for r in results if not r.ok and r.exit_code != NO_TESTS_COLLECTED), None)
-    return failed or CmdResult(0, "\n".join(r.output.strip() for r in results))

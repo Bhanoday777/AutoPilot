@@ -8,7 +8,8 @@ from typing import Any
 
 import pytest
 
-from autopilot.cases import BugCase, CaseError, load_case, run_hidden_tests
+from autopilot.cases import BugCase, CaseError, load_case
+from autopilot.verifier import run_hidden_tests
 from autopilot.sandbox import CmdResult
 from tests.fakes import FakeSandbox
 
