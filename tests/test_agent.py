@@ -281,3 +281,46 @@ def test_system_prompt_asks_to_read_existing_tests() -> None:
     from autopilot.prompts import SYSTEM_PROMPT
 
     assert "existing tests" in SYSTEM_PROMPT and "expected" in SYSTEM_PROMPT
+
+
+CACHETOOLS_SUITE_FAILURE = """F.
+== FAILURES ==
+________________________ CacheTest.test_getsizeof_param ________________________
+tests/__init__.py:285: in test_getsizeof_param
+    self._test_getsizeof(self.Cache(maxsize=3, getsizeof=lambda x: x))
+tests/__init__.py:6: in _test_getsizeof
+    self.assertEqual(1, len(cache))
+E   AssertionError: 1 != 2
+== short test summary ==
+FAILED tests/test_cache.py::CacheTest::test_getsizeof_param - AssertionError:...
+FAILED tests/test_lru.py::LRUCacheTest::test_getsizeof_param - AssertionError...
+2 failed, 1 passed in 0.1s"""
+
+MIXIN_TESTS = """class CacheTestMixin:
+    def _test_getsizeof(self, cache):
+        cache.update({1: 1})
+        cache[2] = 2
+        self.assertEqual(2, cache.currsize)
+        self.assertEqual(1, len(cache))
+
+    def test_other(self):
+        pass
+"""
+
+
+def test_broken_test_note_shows_the_failing_function_code() -> None:
+    """Groq run 2 on cachetools-405: the FAILED id pointed at a 9-line file; the real check was
+    in an inherited helper in tests/__init__.py, and the agent never found it."""
+    class SuiteSandbox(FakeSandbox):
+        def run_tests(self, target: str = "", timeout: int = 300) -> CmdResult:
+            return CmdResult(1, CACHETOOLS_SUITE_FAILURE)
+
+    sb = SuiteSandbox({"m.py": "x = 1\n", "tests/__init__.py": MIXIN_TESTS})
+    llm = FakeLLM([tool_msg("run_tests", '{"target": "tests/test_autopilot_repro.py"}', "cr"),
+                   SRC_EDIT, tool_msg("run_tests", "{}", "rt"), FINISH])
+    Agent(llm).run("# Bug", sb)
+    note = _results(llm)["rt"].split(BROKEN_TEST_MARK, 1)[1]
+    assert "tests/__init__.py" in note and "_test_getsizeof" in note
+    assert "self.assertEqual(2, cache.currsize)" in note  # the function body is shown
+    assert ">>" in note.split("self.assertEqual(1, len(cache))")[0].splitlines()[-1]  # failing line marked
+    assert "def test_other" not in note  # only the enclosing function

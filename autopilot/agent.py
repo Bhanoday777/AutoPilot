@@ -27,6 +27,8 @@ REPEAT_MARK = "NOTE: you already read"
 BROKEN_TEST_MARK = "NOTE: your change broke existing test(s)"
 READ_WINDOW = 120  # read_file returns this many lines when end_line is omitted
 _FAILED_RE = re.compile(r"^FAILED (\S+)", re.MULTILINE)
+_FRAME_RE = re.compile(r"^(\S+\.py):(\d+): in (\w+)", re.MULTILINE)  # pytest --tb=short frames
+FAILING_CODE_MAX_LINES = 40
 
 
 @dataclass
@@ -198,14 +200,51 @@ class _ReadLog:
             self.reads.pop(path, None)
 
 
-def _broken_tests_note(result: str) -> str | None:
+def _failing_test_code(result: str, sandbox: Any) -> str | None:
+    """Code of the test function where the first failing assertion sits, with that line marked.
+
+    Round 4: cachetools-405's FAILED ids pointed at a 9-line file (the test is inherited); the
+    real check was in a helper in tests/__init__.py that only the traceback named. Two models
+    searched for it and ran out of steps, so show it directly.
+    """
+    frames = [(p, int(n), f) for p, n, f in _FRAME_RE.findall(result)
+              if is_test_path(p) and not p.startswith(REPRO_TEST_PATH)]
+    if not frames:
+        return None
+    path, lineno, func = frames[-1]  # deepest test frame = where the assertion failed
+    try:
+        lines = sandbox.read_text(path).replace("\r\n", "\n").splitlines()
+    except (FileNotFoundError, OSError):
+        return None
+    if not 1 <= lineno <= len(lines):
+        return None
+    start = next((i for i in range(lineno - 1, -1, -1)
+                  if re.match(rf"\s*(async\s+)?def {re.escape(func)}\b", lines[i])), None)
+    if start is None:
+        return None
+    indent = len(lines[start]) - len(lines[start].lstrip())
+    end = start + 1
+    while end < len(lines) and end - start < FAILING_CODE_MAX_LINES:
+        text = lines[end]
+        if text.strip() and len(text) - len(text.lstrip()) <= indent:
+            break
+        end += 1
+    while end > start + 1 and not lines[end - 1].strip():
+        end -= 1
+    body = "\n".join(f"{'>>' if i + 1 == lineno else '  '} {i + 1:>4}  {lines[i]}" for i in range(start, end))
+    return f"The failing check is {func}() in {path} (line {lineno}, marked >>):\n{body}"
+
+
+def _broken_tests_note(result: str, sandbox: Any = None) -> str | None:
     """Name existing tests that fail in a full-suite run (the repro test is not one of them)."""
     broken = [t for t in _FAILED_RE.findall(result) if not t.startswith(REPRO_TEST_PATH)]
     if not broken:
         return None
-    return (f"{BROKEN_TEST_MARK}: {', '.join(broken[:5])}. Their expected values are requirements: "
-            "read the failing assertion, then change your fix so these tests and the repro pass. "
-            "Never edit existing tests.")
+    more = f" (+{len(broken) - 5} more)" if len(broken) > 5 else ""
+    note = (f"{BROKEN_TEST_MARK}: {', '.join(broken[:5])}{more}. Their expected values are requirements: "
+            "change your fix so these tests and the repro pass. Never edit existing tests.")
+    code = _failing_test_code(result, sandbox) if sandbox is not None else None
+    return f"{note}\n{code}" if code else note
 
 
 def _changed_path(name: str, args: dict[str, Any]) -> str | None:
@@ -305,7 +344,7 @@ class Agent:
                     note = read_log.note(args, steps)
                 elif (name == "run_tests" and source_edited and isinstance(args, dict)
                       and not str(args.get("target") or "").strip() and result.startswith("exit_code=1")):
-                    note = _broken_tests_note(result)
+                    note = _broken_tests_note(result, sandbox)
                 if note:
                     result = f"{result}\n\n{note}"
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": result})
