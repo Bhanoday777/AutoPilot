@@ -1,0 +1,667 @@
+{
+  "meta": {
+    "name": "baseline",
+    "autopilot_commit": "b907205-dirty",
+    "models": {
+      "groq": "openai/gpt-oss-120b",
+      "openrouter": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "gemini": "gemini-3-flash-preview"
+    },
+    "max_steps": 25,
+    "date": "2026-11-07",
+    "pause_seconds": 60
+  },
+  "stopped_for_quota": false,
+  "cases": [
+    {
+      "case_id": "boltons-393",
+      "repo": "https://github.com/mahmoud/boltons.git",
+      "difficulty": "hard",
+      "category": "no source change",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "skip",
+          "reason": "no source change to undo"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "skip",
+          "reason": "no source change"
+        },
+        {
+          "name": "Full test suite",
+          "status": "fail",
+          "reason": "1 failed, 426 passed in 2.98s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "fail",
+          "reason": "no source files changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "0 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "1 failed, 40 passed in 0.26s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 88032,
+      "completion_tokens": 2588,
+      "seconds": 1021.0,
+      "providers": {
+        "groq": 25
+      },
+      "run_dir": "runs/20261109-214641",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": null
+    },
+    {
+      "case_id": "cachetools-405",
+      "repo": "https://github.com/tkem/cachetools.git",
+      "difficulty": "easy",
+      "category": "fix breaks existing tests",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "pass",
+          "reason": "passes with the fix"
+        },
+        {
+          "name": "Full test suite",
+          "status": "fail",
+          "reason": "12 failed, 280 passed in 4.60s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "9 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "13 failed, 300 passed in 4.87s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 105279,
+      "completion_tokens": 5190,
+      "seconds": 1207.4,
+      "providers": {
+        "groq": 25
+      },
+      "run_dir": "runs/20261109-220508",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": null
+    },
+    {
+      "case_id": "cachetools-423",
+      "repo": "https://github.com/tkem/cachetools.git",
+      "difficulty": "medium",
+      "category": "resolved",
+      "verdict": "verified",
+      "stop_reason": "finished",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "pass",
+          "reason": "passes with the fix"
+        },
+        {
+          "name": "Full test suite",
+          "status": "pass",
+          "reason": "338 passed in 4.44s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "8 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "pass",
+          "reason": "29 passed in 0.05s"
+        }
+      ],
+      "steps": 13,
+      "llm_calls": 13,
+      "prompt_tokens": 39091,
+      "completion_tokens": 1658,
+      "seconds": 485.1,
+      "providers": {
+        "groq": 13
+      },
+      "run_dir": "runs/20261110-205314",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": null
+    },
+    {
+      "case_id": "inflect-242",
+      "repo": "https://github.com/jaraco/inflect.git",
+      "difficulty": "easy",
+      "category": "no source change",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "fail",
+          "reason": "still fails with the fix applied"
+        },
+        {
+          "name": "Full test suite",
+          "status": "fail",
+          "reason": "1 failed, 245 passed, 16 xfailed in 2.53s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "18 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "warn",
+          "reason": "new files: LICENSE"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "1 failed, 4 passed in 1.29s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 72553,
+      "completion_tokens": 1680,
+      "seconds": 1035.1,
+      "providers": {
+        "groq": 25
+      },
+      "run_dir": "runs/20261110-210244",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": "category corrected from 'step limit' to 'no source change': the only 'source' change was a LICENSE file that inflect's build tooling wrote during install, not the agent (harness bug, fixed in Sandbox.install). The agent made no source edit; verdict unchanged (rejected)."
+    },
+    {
+      "case_id": "more-itertools-1304",
+      "repo": "https://github.com/more-itertools/more-itertools.git",
+      "difficulty": "medium",
+      "category": "resolved",
+      "verdict": "verified",
+      "stop_reason": "finished",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "pass",
+          "reason": "passes with the fix"
+        },
+        {
+          "name": "Full test suite",
+          "status": "pass",
+          "reason": "767 passed, 21202 subtests passed in 57.31s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "6 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "pass",
+          "reason": "619 passed, 11318 subtests passed in 49.10s"
+        }
+      ],
+      "steps": 16,
+      "llm_calls": 16,
+      "prompt_tokens": 45249,
+      "completion_tokens": 3049,
+      "seconds": 483.8,
+      "providers": {
+        "groq": 16
+      },
+      "run_dir": "runs/20261110-212128",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": null
+    },
+    {
+      "case_id": "parse-220",
+      "repo": "https://github.com/r1chardj0n3s/parse.git",
+      "difficulty": "hard",
+      "category": "step limit",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "fail",
+          "reason": "still fails with the fix applied"
+        },
+        {
+          "name": "Full test suite",
+          "status": "fail",
+          "reason": "1 failed, 96 passed, 1 skipped in 0.22s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "6 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "1 failed, 49 passed, 1 skipped in 0.14s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 96413,
+      "completion_tokens": 3323,
+      "seconds": 1294.9,
+      "providers": {
+        "groq": 21,
+        "openrouter": 4
+      },
+      "run_dir": "runs/20261110-213335",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": "Groq's daily quota ran out mid-case: 21 steps on groq gpt-oss-120b, 4 on openrouter nemotron-3-ultra:free."
+    },
+    {
+      "case_id": "semver-484",
+      "repo": "https://github.com/python-semver/python-semver.git",
+      "difficulty": "medium",
+      "category": "no source change",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "skip",
+          "reason": "no source change to undo"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "skip",
+          "reason": "no source change"
+        },
+        {
+          "name": "Full test suite",
+          "status": "fail",
+          "reason": "1 failed, 417 passed, 1 skipped in 1.07s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "fail",
+          "reason": "no source files changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "0 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "3 failed, 2 passed in 0.04s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 95219,
+      "completion_tokens": 2147,
+      "seconds": 1025.8,
+      "providers": {
+        "groq": 25
+      },
+      "run_dir": "runs/20261114-112258",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": null
+    },
+    {
+      "case_id": "tabulate-267",
+      "repo": "https://github.com/astanin/python-tabulate.git",
+      "difficulty": "easy",
+      "category": "no source change",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "fail",
+          "reason": "no tests/test_autopilot_repro.py: nothing shows the bug existed"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "skip",
+          "reason": "no repro test"
+        },
+        {
+          "name": "Full test suite",
+          "status": "pass",
+          "reason": "270 passed, 40 skipped in 2.13s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "fail",
+          "reason": "no source files changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "0 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "1 failed, 23 passed, 9 skipped in 0.09s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 76956,
+      "completion_tokens": 3054,
+      "seconds": 964.1,
+      "providers": {
+        "groq": 25
+      },
+      "run_dir": "runs/20261114-114126",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": null
+    },
+    {
+      "case_id": "validators-373",
+      "repo": "https://github.com/python-validators/validators.git",
+      "difficulty": "medium",
+      "category": "step limit",
+      "verdict": "rejected",
+      "stop_reason": "step_limit",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "fail",
+          "reason": "still fails with the fix applied"
+        },
+        {
+          "name": "Full test suite",
+          "status": "fail",
+          "reason": "1 failed, 724 passed in 0.63s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "17 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "fail",
+          "reason": "3 failed, 62 passed in 0.10s"
+        }
+      ],
+      "steps": 25,
+      "llm_calls": 25,
+      "prompt_tokens": 103627,
+      "completion_tokens": 5850,
+      "seconds": 1168.6,
+      "providers": {
+        "groq": 14,
+        "openrouter": 11
+      },
+      "run_dir": "runs/20261114-115856",
+      "autopilot_commit": "b907205-dirty",
+      "error": null,
+      "note": "Groq's daily quota ran out mid-case: 14 steps on groq gpt-oss-120b, 11 on openrouter nemotron-3-ultra:free."
+    }
+  ]
+}

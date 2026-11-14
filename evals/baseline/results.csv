@@ -1,0 +1,10 @@
+case_id,repo,difficulty,verdict,category,stop_reason,steps,llm_calls,prompt_tokens,completion_tokens,seconds,providers,run_dir,autopilot_commit,error
+boltons-393,https://github.com/mahmoud/boltons.git,hard,rejected,no source change,step_limit,25,25,88032,2588,1021.0,"{""groq"": 25}",runs/20261109-214641,b907205-dirty,
+cachetools-405,https://github.com/tkem/cachetools.git,easy,rejected,fix breaks existing tests,step_limit,25,25,105279,5190,1207.4,"{""groq"": 25}",runs/20261109-220508,b907205-dirty,
+cachetools-423,https://github.com/tkem/cachetools.git,medium,verified,resolved,finished,13,13,39091,1658,485.1,"{""groq"": 13}",runs/20261110-205314,b907205-dirty,
+inflect-242,https://github.com/jaraco/inflect.git,easy,rejected,no source change,step_limit,25,25,72553,1680,1035.1,"{""groq"": 25}",runs/20261110-210244,b907205-dirty,
+more-itertools-1304,https://github.com/more-itertools/more-itertools.git,medium,verified,resolved,finished,16,16,45249,3049,483.8,"{""groq"": 16}",runs/20261110-212128,b907205-dirty,
+parse-220,https://github.com/r1chardj0n3s/parse.git,hard,rejected,step limit,step_limit,25,25,96413,3323,1294.9,"{""groq"": 21, ""openrouter"": 4}",runs/20261110-213335,b907205-dirty,
+semver-484,https://github.com/python-semver/python-semver.git,medium,rejected,no source change,step_limit,25,25,95219,2147,1025.8,"{""groq"": 25}",runs/20261114-112258,b907205-dirty,
+tabulate-267,https://github.com/astanin/python-tabulate.git,easy,rejected,no source change,step_limit,25,25,76956,3054,964.1,"{""groq"": 25}",runs/20261114-114126,b907205-dirty,
+validators-373,https://github.com/python-validators/validators.git,medium,rejected,step limit,step_limit,25,25,103627,5850,1168.6,"{""groq"": 14, ""openrouter"": 11}",runs/20261114-115856,b907205-dirty,
