@@ -1,0 +1,14 @@
+{
+  "case_id": "validators-373",
+  "repo": "https://github.com/python-validators/validators.git",
+  "issue_url": "https://github.com/python-validators/validators/issues/373",
+  "base_commit": "d46cd586bdd6b9946d5d421f009794a25650f72e",
+  "fix_commit": "bcb134204edcfdabf0de0e5fc0a5010105659c36",
+  "issue_title": "validators.ip_address private kwarg does not work as intended",
+  "issue_body": "Python: `3.12` \r\nValdiators: `0.28.1`\r\n\r\n`validators.ip_address` does not properly handle the scenario when `private=False`\r\n\r\nResult: \r\n\r\n```\r\n❯ python3.11\r\niPython 3.11.7 (main, Dec  4 2023, 18:10:11) [Clang 15.0.0 (clang-1500.1.0.2.5)] on darwin\r\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\r\n>>> import validators\r\n>>> a = \"1.1.1.1\"\r\n>>> validators.ipv4(a)\r\nTrue\r\n>>> validators.ipv4(a, private=True)\r\nValidationError(func=ipv4, args={'value': '1.1.1.1', 'private': True})\r\n>>> validators.ipv4(a, private=False)\r\nValidationError(func=ipv4, args={'value': '1.1.1.1', 'private': False})\r\n```\r\n\r\nExpected Result:\r\n```\r\n❯ python3.11\r\niPython 3.11.7 (main, Dec  4 2023, 18:10:11) [Clang 15.0.0 (clang-1500.1.0.2.5)] on darwin\r\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\r\n>>> import validators\r\n>>> a = \"1.1.1.1\"\r\n>>> validators.ipv4(a)\r\nTrue\r\n>>> validators.ipv4(a, private=True)\r\nValidationError(func=ipv4, args={'value': '1.1.1.1', 'private': True})\r\n>>> validators.ipv4(a, private=False)\r\nTrue\r\n```\r\n\r\nI also noticed there are no unit tests that cover the above scenarios.\r\n\r\n",
+  "hidden_tests": [
+    "tests/test_ip_address.py"
+  ],
+  "difficulty": "medium",
+  "notes": "Medium: the issue has a clear REPL repro, but the fix means reworking the private/public boolean logic in _check_private_ip so that private=False accepts public IPs. Upstream adds parametrized private=False cases to tests/test_ip_address.py (3 fail at base)."
+}

@@ -1,0 +1,15 @@
+{
+  "case_id": "parse-220",
+  "repo": "https://github.com/r1chardj0n3s/parse.git",
+  "issue_url": "https://github.com/r1chardj0n3s/parse/issues/220",
+  "base_commit": "d50f48c4dcabbeaf738061c186314a1433572ae0",
+  "fix_commit": "35b9ffb355f94bc4cb781fbb3b0adff2232a5602",
+  "issue_title": "ValueError: format spec ',d' not recognised",
+  "issue_body": "`str.format` [allows to use the comma or the underscore as a digit group separator](https://docs.python.org/3/library/string.html#format-examples):\n\n```python\n'{:,}'.format(1234567890)\n'1,234,567,890'\n'{:_}'.format(1234567890)\n'1_234_567_890'\n'{:_b}'.format(1234567890)\n'100_1001_1001_0110_0000_0010_1101_0010'\n'{:_x}'.format(1234567890)\n'4996_02d2'\n'{:_}'.format(123456789.123456789)\n'123_456_789.12345679'\n'{:.,}'.format(123456789.123456789)\n'123456789.123,456,79'\n'{:,._}'.format(123456789.123456789)\n'123,456,789.123_456_79'\n```\n\nHowever, when using a format string like `\"{:,d}\"` in `parse`, I get the following error: `ValueError: format spec ',d' not recognised`.\n\nI guess `extract_format` needs to be told about this, and then `Parser._handle_field`.\n\nI did some experimentation, but this is not yet done:\n\nhttps://github.com/r1chardj0n3s/parse/compare/master...moi90:int-seperator",
+  "hidden_tests": [
+    "tests/test_parse.py"
+  ],
+  "difficulty": "hard",
+  "notes": "Hard: the fix spans two places in parse.py (extract_format must accept the ',' / '_' grouping option, and the integer regex must allow the separator) and the issue only hints at the first. test_cmd override: setup.cfg addopts need pytest-cov.",
+  "test_cmd": "python -m pytest -q --tb=short -o addopts="
+}

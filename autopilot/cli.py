@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,8 @@ from rich.text import Text
 
 from autopilot.agent import Agent, AgentResult, StepEvent
 from autopilot.cases import BugCase, CaseError, checkout_case, load_case
-from autopilot.config import ConfigError, load_providers
+from autopilot.config import PROJECT_ROOT, ConfigError, load_providers
+from autopilot.eval import CaseResult, EvalMeta, git_commit, load_cases, run_case, run_eval
 from autopilot.github_client import (
     GitHubClient, GitHubError, Issue, IssueRef, build_pr, check_owner_allowed, parse_allowed_owners,
     parse_issue_url,
@@ -312,6 +314,32 @@ def _pull_request(args: argparse.Namespace, issue: Issue, ref: IssueRef, result:
     return 0
 
 
+def cmd_eval(args: argparse.Namespace) -> int:
+    """Run every bug case once through agent + verifier; resumable, saved after each case."""
+    try:
+        cases = load_cases(args.cases, args.only)
+        providers = load_providers()
+    except (CaseError, ConfigError, ValueError) as exc:
+        console.print(f"[red]{exc}[/]")
+        return 2
+    if not cases:
+        console.print(f"[red]No cases found in {args.cases}[/]")
+        return 2
+    commit = git_commit()
+    meta = EvalMeta(name=args.name, autopilot_commit=commit, models={p.name: p.model for p in providers},
+                    max_steps=args.max_steps, date=date.today().isoformat(), pause_seconds=args.pause)
+    out_dir = PROJECT_ROOT / "evals" / args.name
+    console.print(f"Eval [bold]{args.name}[/]: {len(cases)} case(s), Autopilot {commit}, results in {out_dir}")
+
+    def runner(case: BugCase) -> CaseResult:
+        console.rule(f"[bold]{case.case_id}")
+        return run_case(case, providers, args.max_steps, commit, args.max_diff_lines, on_event=show_step)
+
+    results = run_eval(cases, out_dir, meta, runner, log=console.print)
+    console.print(Markdown((out_dir / "summary.md").read_text(encoding="utf-8")))
+    return 3 if results.stopped_for_quota else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and dispatch."""
     parser = argparse.ArgumentParser(prog="autopilot", description="Fix a bug from an issue, in a sandbox.")
@@ -333,9 +361,19 @@ def main(argv: list[str] | None = None) -> int:
     fix.add_argument("--from-run", metavar="RUN_DIR",
                      help="with --issue-url --open-pr: open the PR from a saved run (runs/<run_id>) "
                           "instead of running the agent again; replays and re-verifies its diff, no LLM calls")
+    ev = sub.add_parser("eval", help="run the bug cases (pass@1) and write evals/<name>/")
+    ev.add_argument("--cases", default="cases", help="directory of cases/<id>/case.json (default: cases)")
+    ev.add_argument("--only", nargs="+", metavar="CASE_ID", help="run only these case ids")
+    ev.add_argument("--name", default="baseline", help="eval name; re-running a name resumes it (default: baseline)")
+    ev.add_argument("--pause", type=float, default=60, help="seconds to wait between cases (default 60)")
+    ev.add_argument("--max-steps", type=int, default=25, help="hard cap on LLM steps per case (default 25)")
+    ev.add_argument("--max-diff-lines", type=int, default=DEFAULT_MAX_DIFF_LINES,
+                    help=f"verifier limit on changed source lines (default {DEFAULT_MAX_DIFF_LINES})")
     args = parser.parse_args(argv)
     if args.command == "fix":
         return cmd_fix(args)
+    if args.command == "eval":
+        return cmd_eval(args)
     return 2
 
 

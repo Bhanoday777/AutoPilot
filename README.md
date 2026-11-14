@@ -138,6 +138,86 @@ those older calls (file contents, edit text) are stubbed too. Tools accept commo
 guesses (`line_start`, `file_path`, …), and if the model writes its summary as plain text right
 after a passing full suite with no changes since, that is accepted as `finish`.
 
+## Evaluation
+
+```powershell
+python -m autopilot.cli eval --name baseline                # every case in cases/
+python -m autopilot.cli eval --name baseline --only parse-220 tabulate-267
+# Options: --pause 60 (seconds between cases), --max-steps 25, --max-diff-lines 150, --cases cases/
+```
+
+Each case runs once (pass@1), one at a time, through the full pipeline: checkout at the pre-fix
+commit, the suite must pass before the agent starts, then the agent, then the verifier including
+the hidden upstream tests. Results are saved after every case to `evals/<name>/results.json`,
+`results.csv` and `summary.md`; the Autopilot commit, the model per provider, the step limit and
+the date are recorded with them.
+
+- **Resumable:** re-running the same `--name` skips finished cases, so a crash never loses results.
+- **Quota-safe:** it pauses between cases, and when every provider fails (usually daily quotas) it
+  stops cleanly and prints the command to resume. That case is retried on resume.
+- **Failure categories,** decided from the verifier checks and the stop reason (no LLM call):
+  resolved, fix breaks existing tests, fix fails hidden tests, no source change, couldn't
+  reproduce, step limit, rejected by verifier (other), provider error, environment error.
+  Environment errors (checkout fails, or the suite fails before the agent starts) and provider
+  errors are shown but **not scored** as agent failures.
+
+### How cases are chosen
+
+Each case in `cases/<id>/case.json` is a real, closed bug from a public repo: the repo pinned to the
+commit just before the upstream fix, the issue title and body copied word for word, and the test
+files from the fix stored as hidden tests the agent never sees. Selection rules:
+
+- small pure-Python libraries with a simple install and a test suite under 2 minutes,
+- tests that run fully offline (no network, databases or external services),
+- a closed issue that is clearly a bug, with a linked fix touching 1–2 source files,
+- at least 5 different repos in the set, and a mix of easy / medium / hard (with a one-line reason
+  in `notes`).
+
+Every candidate is validated before it is added, in the sandbox with the network disconnected after
+install: the suite passes at the base commit, and the upstream test fails at the base commit and
+passes with the upstream fix. Candidates that failed validation were skipped (e.g. tests already
+failing at base, or test dependencies a simple install doesn't provide).
+
+## Results
+
+### Baseline (before Day 6 improvements)
+
+**Resolved 2/9 (22%)**, pass@1, 0 excluded. Agent code at commit `b907205` (the eval harness
+itself was not yet committed, hence `b907205-dirty` in the raw results). Model: Groq
+`openai/gpt-oss-120b`; when Groq's daily quota ran out mid-case, OpenRouter's
+`nvidia/nemotron-3-ultra-550b-a55b:free` finished it (parse-220: 4 steps, validators-373: 11 steps).
+Step limit 25. Run between 2026-11-07 and 2026-11-14 because of free-tier quotas. Full report:
+[`evals/baseline/summary.md`](evals/baseline/summary.md).
+
+| case | difficulty | result | failure category | steps | tokens |
+|---|---|---|---|---|---|
+| cachetools-423 | medium | ✅ verified | resolved | 13 | 40,749 |
+| more-itertools-1304 | medium | ✅ verified | resolved | 16 | 48,298 |
+| cachetools-405 | easy | ❌ rejected | fix breaks existing tests | 25 | 110,469 |
+| inflect-242 | easy | ❌ rejected | no source change | 25 | 74,233 |
+| tabulate-267 | easy | ❌ rejected | no source change | 25 | 80,010 |
+| semver-484 | medium | ❌ rejected | no source change | 25 | 97,366 |
+| validators-373 | medium | ❌ rejected | step limit | 25 | 109,477 |
+| boltons-393 | hard | ❌ rejected | no source change | 25 | 90,620 |
+| parse-220 | hard | ❌ rejected | step limit | 25 | 99,736 |
+
+By difficulty: easy 0/3, medium 2/4, hard 0/2. Average per case: 22.7 steps, 83k tokens, 16 min;
+resolved cases averaged 14.5 steps and 45k tokens.
+
+**What the trajectories show.** Both resolved cases wrote a failing repro test by step 7 and spent
+at most 10 of 25 steps reading and searching. Every failure spent 11–23 steps exploring, often
+re-reading the same lines (up to 11 repeats). In two easy cases (inflect-242, tabulate-267) the agent
+found the right line early, was blocked by the reproduce-first rule, and never wrote the repro
+test afterwards. Nobody edited the code a second time after a first fix failed.
+
+## Known limitations
+
+- **Data contamination:** the cases are public bugs fixed before the models' training cutoff, so the
+  models may have seen the issues or the fixes. Results on these cases may be better than on
+  genuinely new bugs.
+- **Free-tier quotas** limit an eval to a few cases per day; a full run takes several days.
+- **pass@1 on a small set:** each case runs once, so a single result can be luck either way.
+
 ## Layout
 
 ```
@@ -152,8 +232,11 @@ autopilot/
   cases.py       # real bug cases (cases/<id>/case.json): checkout at the pre-fix commit
   verifier.py    # independent checks after the agent stops -> VerificationReport
   github_client.py  # fetch an issue; commit the fix + open/update the PR (token-safe)
-  cli.py         # python -m autopilot.cli fix ...
+  replay.py      # --from-run: check a saved run still matches before opening its PR
+  eval.py        # eval harness: run every case, categorise failures, write evals/<name>/
+  cli.py         # python -m autopilot.cli fix ... | eval ...
 cases/               # real bug cases with hidden upstream tests
+evals/<name>/        # eval results: results.json, results.csv, summary.md
 docker/Dockerfile.sandbox
 examples/toy_repo/   # planted bug (median of an even-length list) + ISSUE.md
 scripts/smoke_test.py
@@ -166,6 +249,6 @@ tests/               # offline unit tests (fake sandbox + fake LLM, no API calls
 - [x] Day 2: agent loop + tools
 - [x] Day 3: real bugs + prompt tuning
 - [x] Day 4: verifier + open PR
-- [ ] Day 5: eval set of 8–10 bugs
+- [x] Day 5: eval set of 8–10 bugs
 - [ ] Day 6: fix failure patterns + results table
 - [ ] Day 7: README polish + demo video

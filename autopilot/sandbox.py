@@ -22,6 +22,9 @@ MAX_OUTPUT_CHARS = 12_000
 CONTAINER_UID = 1000
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "node_modules"}
 BUILD_CMD = "docker build -t autopilot-sandbox:latest -f docker/Dockerfile.sandbox ."
+# Untracked files present right after install are build artifacts, not the agent's work:
+# list them (anchored to the repo root) in .git/info/exclude so git diff ignores them.
+IGNORE_INSTALL_ARTIFACTS = "git ls-files --others --exclude-standard | sed 's#^#/#' >> .git/info/exclude"
 
 
 class SandboxError(RuntimeError):
@@ -207,14 +210,20 @@ class Sandbox:
         tar.addfile(info)
 
     def install(self, timeout: int = 600) -> CmdResult:
-        """Best-effort dependency install, plus pytest."""
+        """Best-effort dependency install, plus pytest.
+
+        Files the install creates (e.g. a LICENSE written by build tooling) are then hidden from
+        git, so they never show up in the agent's diff, the verifier or a pull request.
+        """
         script = (
             "set -x; "
             "for f in requirements*.txt; do [ -f \"$f\" ] && pip install -q -r \"$f\"; done; "
             "if [ -f pyproject.toml ] || [ -f setup.py ]; then pip install -q -e . || pip install -q .; fi; "
             "pip install -q pytest; true"
         )
-        return self.exec(script, timeout=timeout)
+        res = self.exec(script, timeout=timeout)
+        self.exec(IGNORE_INSTALL_ARTIFACTS)
+        return res
 
     def run_tests(self, target: str = "", timeout: int = 300) -> CmdResult:
         """Run the test command (pytest by default), optionally on a specific target."""

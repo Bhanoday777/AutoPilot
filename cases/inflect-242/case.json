@@ -1,0 +1,15 @@
+{
+  "case_id": "inflect-242",
+  "repo": "https://github.com/jaraco/inflect.git",
+  "issue_url": "https://github.com/jaraco/inflect/issues/242",
+  "base_commit": "646bec1e4a7c1bdfe03db866f7ae3bf0d0dc5d7b",
+  "fix_commit": "45ed17bfc0aa0be8bf45018cbaeb63bda1ec3414",
+  "issue_title": "number_to_words leaks IndexError instead of NumOutOfRangeError for huge inputs",
+  "issue_body": "Hi,\n\nFound via an adversarial test pass on `inflect/__init__.py` against the main branch (version `7.5.1.dev33+g262a247d2`).\n\n`engine().number_to_words(n)` is documented to raise `NumOutOfRangeError` for out-of-range inputs (the exception is imported and advertised). For numbers requiring magnitude index >= 12 (roughly 10^36 and above), instead of that documented exception, an uncaught `IndexError: list index out of range` leaks from `tenfn` at `inflect/__init__.py:3699`.\n\n## Minimal repro\n\n```python\nimport inflect\np = inflect.engine()\np.number_to_words(10**40)\n# Expected: raises NumOutOfRangeError\n# Actual: IndexError: list index out of range\n#         from tenfn -> mill[mindex] (inflect/__init__.py:3699)\n```\n\nSame failure mode at `10**36`, `10**40`, and `10**100` (all parametrized in my probe; all three exhibit the same IndexError).\n\n## Why it matters\n\nLibrary users who wrap calls in `try: ... except NumOutOfRangeError` (which is the documented contract) will not catch `IndexError`. Their code will crash unexpectedly when given a number above the supported range.\n\n## Suggested fix\n\nEither expand the `mill` table to cover larger magnitudes (probably impractical past a point), or guard `mill[mindex]` in `tenfn` with a magnitude-bounds check that raises `NumOutOfRangeError` when the magnitude would exceed `len(mill) - 1`.\n\nHappy to send a PR if helpful. Thanks for the library.",
+  "hidden_tests": [
+    "tests/test_numwords.py",
+    "tests/test_pwd.py"
+  ],
+  "difficulty": "easy",
+  "notes": "Easy: the issue gives a minimal repro and the traceback names tenfn; the fix is a one-line change to use millfn(), which already raises NumOutOfRangeError."
+}
