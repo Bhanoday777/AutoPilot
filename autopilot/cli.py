@@ -17,9 +17,10 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from autopilot.agent import Agent, AgentResult, StepEvent
-from autopilot.cases import BugCase, CaseError, checkout_case, load_case
-from autopilot.config import PROJECT_ROOT, ConfigError, load_providers
+from autopilot.agent import DEFAULT_EXPLORE_LIMIT, Agent, AgentResult, StepEvent
+from autopilot.cases import BugCase, CaseError, checkout_case, load_case, prepare_case
+from autopilot.compare import write_comparison
+from autopilot.config import PROJECT_ROOT, PROVIDERS, ConfigError, load_providers
 from autopilot.eval import CaseResult, EvalMeta, git_commit, load_cases, run_case, run_eval
 from autopilot.github_client import (
     GitHubClient, GitHubError, Issue, IssueRef, build_pr, check_owner_allowed, parse_allowed_owners,
@@ -197,7 +198,7 @@ def cmd_fix(args: argparse.Namespace) -> int:
     issue_text, issue_label, case, issue, ref = loaded
 
     try:
-        providers = load_providers()
+        providers = load_providers(only=args.provider)
         llm = LLM(providers)
     except ConfigError as exc:
         console.print(f"[red]{exc}[/]")
@@ -234,10 +235,14 @@ def cmd_fix(args: argparse.Namespace) -> int:
                 return 1
             base_sha = sb.exec("git rev-parse HEAD").output.strip()
             console.print("Installing dependencies (best effort)…")
-            sb.install()
+            if case:
+                prepare_case(sb, case)  # install + the case's setup_cmd, if any
+            else:
+                sb.install()
 
             console.rule("[bold]Agent")
-            agent = Agent(llm, max_steps=args.max_steps, trajectory=traj, on_event=show_step)
+            agent = Agent(llm, max_steps=args.max_steps, trajectory=traj, on_event=show_step,
+                          explore_limit=args.explore_limit)
             result = agent.run(issue_text, sb)
 
             contents, file_stats = _changed_files(sb)  # before verifying: hidden tests overwrite files
@@ -318,7 +323,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
     """Run every bug case once through agent + verifier; resumable, saved after each case."""
     try:
         cases = load_cases(args.cases, args.only)
-        providers = load_providers()
+        providers = load_providers(only=args.provider)
     except (CaseError, ConfigError, ValueError) as exc:
         console.print(f"[red]{exc}[/]")
         return 2
@@ -327,17 +332,41 @@ def cmd_eval(args: argparse.Namespace) -> int:
         return 2
     commit = git_commit()
     meta = EvalMeta(name=args.name, autopilot_commit=commit, models={p.name: p.model for p in providers},
-                    max_steps=args.max_steps, date=date.today().isoformat(), pause_seconds=args.pause)
+                    max_steps=args.max_steps, date=date.today().isoformat(), pause_seconds=args.pause,
+                    provider=args.provider, explore_limit=args.explore_limit)
     out_dir = PROJECT_ROOT / "evals" / args.name
     console.print(f"Eval [bold]{args.name}[/]: {len(cases)} case(s), Autopilot {commit}, results in {out_dir}")
 
     def runner(case: BugCase) -> CaseResult:
         console.rule(f"[bold]{case.case_id}")
-        return run_case(case, providers, args.max_steps, commit, args.max_diff_lines, on_event=show_step)
+        return run_case(case, providers, args.max_steps, commit, args.max_diff_lines, on_event=show_step,
+                        explore_limit=args.explore_limit)
 
     results = run_eval(cases, out_dir, meta, runner, log=console.print)
     console.print(Markdown((out_dir / "summary.md").read_text(encoding="utf-8")))
     return 3 if results.stopped_for_quota else 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    """Write a before/after comparison of two evals."""
+    before, after = Path(args.before), Path(args.after)
+    for folder in (before, after):
+        if not (folder / "results.json").is_file():
+            console.print(f"[red]No results.json in {folder}[/]")
+            return 2
+    out = write_comparison(before, after, Path(args.out))
+    console.print(Markdown(out.read_text(encoding="utf-8")))
+    console.print(f"Written to {out}")
+    return 0
+
+
+def _agent_options(parser: argparse.ArgumentParser) -> None:
+    """Options shared by fix and eval."""
+    parser.add_argument("--provider", choices=sorted(PROVIDERS),
+                        help="use only this provider, with no fallback (for fair comparisons)")
+    parser.add_argument("--explore-limit", type=int, default=DEFAULT_EXPLORE_LIMIT,
+                        help=f"list/read/search calls in a row before a hypothesis is required "
+                             f"(default {DEFAULT_EXPLORE_LIMIT})")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -353,6 +382,7 @@ def main(argv: list[str] | None = None) -> int:
     fix.add_argument("--issue", help="markdown file with the issue (first line = title); not used with --case")
     fix.add_argument("--ref", default=None, help="branch/tag/commit to check out (with --repo)")
     fix.add_argument("--max-steps", type=int, default=25, help="hard cap on LLM steps (default 25)")
+    _agent_options(fix)
     fix.add_argument("--max-diff-lines", type=int, default=DEFAULT_MAX_DIFF_LINES,
                      help=f"verifier limit on changed source lines (default {DEFAULT_MAX_DIFF_LINES})")
     fix.add_argument("--open-pr", action="store_true",
@@ -367,13 +397,21 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--name", default="baseline", help="eval name; re-running a name resumes it (default: baseline)")
     ev.add_argument("--pause", type=float, default=60, help="seconds to wait between cases (default 60)")
     ev.add_argument("--max-steps", type=int, default=25, help="hard cap on LLM steps per case (default 25)")
+    _agent_options(ev)
     ev.add_argument("--max-diff-lines", type=int, default=DEFAULT_MAX_DIFF_LINES,
                     help=f"verifier limit on changed source lines (default {DEFAULT_MAX_DIFF_LINES})")
+    cmp = sub.add_parser("compare", help="compare two evals, e.g. evals/baseline evals/day6")
+    cmp.add_argument("before", help="the earlier eval folder (e.g. evals/baseline)")
+    cmp.add_argument("after", help="the later eval folder (e.g. evals/day6)")
+    cmp.add_argument("--out", default=str(PROJECT_ROOT / "evals" / "comparison.md"),
+                     help="where to write the report (default: evals/comparison.md)")
     args = parser.parse_args(argv)
     if args.command == "fix":
         return cmd_fix(args)
     if args.command == "eval":
         return cmd_eval(args)
+    if args.command == "compare":
+        return cmd_compare(args)
     return 2
 
 

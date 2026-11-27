@@ -228,3 +228,16 @@ def test_branch_head() -> None:
     repo = FakeRepo()
     repo.get_branch = lambda name: SimpleNamespace(commit=SimpleNamespace(sha=f"sha-of-{name}"))
     assert GitHubClient(TOKEN, gh=FakeGithub(repo)).branch_head(IssueRef("me", "demo", 1), "main") == "sha-of-main"
+
+
+def test_pr_uses_the_structured_finish_and_commit_has_a_trailer() -> None:
+    result = {**RESULT, "finish": {"root_cause": "tenfn indexed mill[] directly",
+                                   "fix_description": "call self.millfn() so huge numbers raise NumOutOfRangeError",
+                                   "test_evidence": "repro failed with IndexError, now passes; 246 passed",
+                                   "gave_up": False}}
+    pr = build_pr(ISSUE, result, _report(), {"inflect/__init__.py": ("modified", 1, 1)})
+    assert "## Root cause\ntenfn indexed mill[] directly" in pr.body
+    assert "call self.millfn()" in pr.body and "246 passed" in pr.body
+    lines = pr.commit_message.rstrip().splitlines()
+    assert lines[-1] == "Generated-by: Autopilot (AI agent)" and lines[-2] == ""  # git trailer block
+    assert "Co-Authored-By" not in pr.commit_message

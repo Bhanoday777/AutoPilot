@@ -14,7 +14,9 @@ from autopilot.sandbox import CmdResult
 from autopilot.trajectory import Trajectory
 from tests.fakes import FakeLLM, FakeSandbox, text_msg, tool_msg
 
-FINISH = tool_msg("finish", json.dumps({"summary": "Root cause X, fixed Y, repro + suite pass."}), "call_f")
+# Ends a run without needing a passing suite (gave_up=True skips the Day 6 "finish needs green tests" check).
+FINISH = tool_msg("finish", json.dumps({"root_cause": "Root cause X in m.py", "fix_description": "fixed Y",
+                                        "test_evidence": "repro + suite pass", "gave_up": True}), "call_f")
 
 
 def test_message_to_dict_tool_call() -> None:
@@ -157,7 +159,7 @@ def test_source_edit_refused_until_repro_fails() -> None:
     results = {m["tool_call_id"]: m["content"] for m in llm.sent[-1] if m["role"] == "tool"}
     assert results["ce"].startswith("Edited m.py") and sb.files["m.py"] == "x = 2\n"
     first_try = [m for m in llm.sent[1] if m["role"] == "tool"][0]["content"]
-    assert first_try.startswith("ERROR: Reproduce first")
+    assert first_try.startswith("ERROR: edit NOT applied. Reproduce first")
 
 
 def test_test_files_can_be_edited_before_repro() -> None:
@@ -274,7 +276,8 @@ def test_broken_existing_test_gets_a_hint_naming_it() -> None:
     Agent(llm).run("# Bug", SuiteSandbox({"m.py": "x = 1\n"}))
     res = _results(llm)["rt"]
     assert BROKEN_TEST_MARK in res and "tests/__init__.py::CacheTest::test_getsizeof_param" in res
-    assert "test_autopilot_repro.py::test_repro" not in res.split(BROKEN_TEST_MARK, 1)[1]
+    broken_note = res.split(BROKEN_TEST_MARK, 1)[1].split("NOTE: Fix attempt", 1)[0]
+    assert "test_autopilot_repro.py::test_repro" not in broken_note  # the repro test is not "existing"
 
 
 def test_system_prompt_asks_to_read_existing_tests() -> None:

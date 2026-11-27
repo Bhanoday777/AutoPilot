@@ -115,12 +115,23 @@ def test_quota_exhaustion_stops_cleanly_and_case_is_retried_on_resume(tmp_path: 
     assert results.stopped_for_quota
     assert list(load_results(tmp_path).cases) == ["a", "b"]  # c never started
     assert any("--name baseline" in m and "resume" in m.lower() for m in logs)
+    assert not any("--provider" in m for m in logs)  # META is not pinned
 
     ran: list[str] = []
     run_eval(cases, tmp_path, META, lambda c: ran.append(c.case_id) or _result(c),
              sleep=lambda s: None, log=lambda m: None)
     assert ran == ["b", "c"]  # the quota-stopped case is retried
     assert load_results(tmp_path).cases["b"].category == RESOLVED
+
+
+def test_resume_hint_keeps_the_provider_pin(tmp_path: Path) -> None:
+    """Day 6: the hint said `eval --name day6`, which would have resumed WITH provider fallback."""
+    logs: list[str] = []
+    pinned = EvalMeta(**{**META.__dict__, "name": "day6", "provider": "groq"})
+    run_eval([_case("a")], tmp_path, pinned,
+             lambda c: _result(c, PROVIDER_ERROR, stop_reason="error", error=QUOTA),
+             sleep=lambda s: None, log=logs.append)
+    assert any("eval --name day6 --provider groq" in m for m in logs)
 
 
 def test_any_all_providers_failed_case_stops_the_eval(tmp_path: Path) -> None:
@@ -188,6 +199,15 @@ def test_case_notes_are_listed_in_the_summary_and_old_results_still_load(tmp_pat
     del data["cases"][0]["note"]  # a results.json written before the field existed
     (tmp_path / "results.json").write_text(json.dumps(data), encoding="utf-8")
     assert load_results(tmp_path).cases["a"].note is None
+
+
+def test_provider_account_ids_are_redacted_from_saved_errors(tmp_path: Path) -> None:
+    """Day 6: a Groq 429 message stored the account's organisation id in results.json."""
+    err = "429 - Rate limit reached for model `x` in organization `org_01k0w3jhxfed2bsb229nd7wx9j` service tier"
+    run_eval([_case("a")], tmp_path, META, lambda c: _result(c, error=err), sleep=lambda s: None,
+             log=lambda m: None)
+    saved = (tmp_path / "results.json").read_text(encoding="utf-8")
+    assert "org_01k0w3" not in saved and "org_***" in saved
 
 
 def test_run_dirs_are_stored_relative_to_the_project() -> None:

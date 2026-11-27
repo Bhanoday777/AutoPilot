@@ -251,11 +251,24 @@ def git_diff(sb: Any) -> str:
     return out if out.strip() else "(no changes)"
 
 
-def finish(sb: Any, summary: str) -> str:
-    """Signal completion. The agent loop stops when this succeeds."""
-    if not summary or len(summary.strip()) < 20:
-        raise ToolError("Provide a real summary: root cause, the fix, and the test evidence.")
-    return "Finished. Summary recorded."
+FINISH_FIELDS = ("root_cause", "fix_description", "test_evidence")
+
+
+def as_bool(value: Any) -> bool:
+    """Models sometimes send booleans as strings ("true")."""
+    return value is True or str(value).strip().lower() in ("true", "1", "yes")
+
+
+def finish(sb: Any, root_cause: str = "", fix_description: str = "", test_evidence: str = "",
+           gave_up: Any = False) -> str:
+    """Signal completion with a structured report. The agent loop checks the tests before accepting it."""
+    fields = {"root_cause": root_cause, "fix_description": fix_description, "test_evidence": test_evidence}
+    missing = [k for k, v in fields.items() if len(str(v or "").strip()) < 3]
+    if missing:
+        raise ToolError(f"finish needs {', '.join(missing)}: root_cause (why the bug happens), "
+                        "fix_description (file + what you changed; 'none' if you gave up), test_evidence "
+                        "(repro before/after and the full-suite result). Set gave_up=true if you could not fix it.")
+    return "Finished. Report recorded." + (" (gave up)" if as_bool(gave_up) else "")
 
 
 # ---- schemas ---------------------------------------------------------------
@@ -284,11 +297,13 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     _schema("create_file", "Create a new file.", {"path": _STR, "content": _STR}, ["path", "content"]),
     _schema("run_tests", "Run pytest; no target = full suite.",
             {"target": {**_STR, "description": "file or file::test"}}, []),
-    _schema("run_command", "Run one allowlisted shell command (python, pip install, rg, git diff...). "
-            "No pipes.", {"command": _STR}, ["command"]),
+    _schema("run_command", "Run one allowlisted command (python, pip install, rg, git diff...); no pipes.",
+            {"command": _STR}, ["command"]),
     _schema("git_diff", "Show current changes.", {}, []),
-    _schema("finish", "End the task with a summary: root cause, fix, test evidence.",
-            {"summary": _STR}, ["summary"]),
+    # Required fields are checked by finish() itself, with a clearer message than a schema error.
+    _schema("finish", "End the task; refused while the suite fails unless gave_up.",
+            {"root_cause": _STR, "fix_description": _STR, "test_evidence": _STR, "gave_up": {"type": "boolean"}},
+            []),
 ]
 
 # Argument names models commonly guess instead of ours: {tool: {alias: real name}}.
@@ -304,7 +319,8 @@ ARG_ALIASES: dict[str, dict[str, str]] = {
     "create_file": {"text": "content", "contents": "content"},
     "run_tests": {"path": "target", "test": "target", "tests": "target"},
     "run_command": {"cmd": "command"},
-    "finish": {"message": "summary", "result": "summary"},
+    "finish": {"cause": "root_cause", "fix": "fix_description", "description": "fix_description",
+               "evidence": "test_evidence", "tests": "test_evidence", "give_up": "gave_up"},
 }
 
 

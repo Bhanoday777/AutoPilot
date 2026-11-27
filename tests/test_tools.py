@@ -195,3 +195,17 @@ def test_no_op_edit_says_change_is_already_applied() -> None:
     sb = FakeSandbox({"m.py": "x = 1\n"})
     out = execute_tool(sb, "edit_file", {"path": "m.py", "old_str": "x = 1", "new_str": "x = 1"})
     assert out.startswith("ERROR") and "already" in out and "different" in out
+
+
+def test_finish_requires_structured_fields() -> None:
+    from autopilot.tools import TOOL_SCHEMAS
+
+    sb = FakeSandbox()
+    empty_fix = {"root_cause": "x is wrong", "fix_description": "", "test_evidence": "repro passes"}
+    assert execute_tool(sb, "finish", empty_fix).startswith("ERROR")
+    ok = execute_tool(sb, "finish", {"root_cause": "off by one in tenfn", "fix_description": "use millfn()",
+                                     "test_evidence": "repro failed, now passes"})
+    assert ok.startswith("Finished")
+    schema = next(t for t in TOOL_SCHEMAS if t["function"]["name"] == "finish")["function"]["parameters"]
+    assert set(schema["properties"]) == {"root_cause", "fix_description", "test_evidence", "gave_up"}
+    assert schema["properties"]["gave_up"]["type"] == "boolean"

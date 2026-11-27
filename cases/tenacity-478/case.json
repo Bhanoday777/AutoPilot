@@ -1,0 +1,15 @@
+{
+  "case_id": "tenacity-478",
+  "repo": "https://github.com/jd/tenacity.git",
+  "issue_url": "https://github.com/jd/tenacity/issues/478",
+  "base_commit": "ee6a8f7a76654d712fd44604d3b6d4f9af6b2249",
+  "fix_commit": "a15fa645326ef776dbef81ee13e3833cd14bdced",
+  "issue_title": "Retry in recursive context is broken since 8.3.0",
+  "issue_body": "Hello\r\nWe observed breaking change in `@retry` decorator behavior after upgrading the library from 8.2.3 to 8.3.0/8.4.1 version.\r\n\r\nAssuming the next code sample (simplified and adjusted to illustrate the exact use-case):\r\n```python\r\nfrom tenacity import RetryCallState, retry\r\n\r\nMAX_RETRY_FIX_ATTEMPTS = 2\r\n\r\n\r\ndef do_retry(retry_state: RetryCallState):\r\n    ex = retry_state.outcome.exception()\r\n    _subject_: str = retry_state.args[0]\r\n\r\n    if _subject_ == 'Fix':  # no retry on fix failure\r\n        return False\r\n\r\n    if retry_state.attempt_number >= MAX_RETRY_FIX_ATTEMPTS:\r\n        return False\r\n\r\n    if ex:\r\n        do_fix_work()\r\n        return True\r\n\r\n    return False\r\n\r\n\r\n@retry(reraise=True, retry=do_retry)\r\ndef _do_work(subject: str):\r\n    if subject == 'Error':\r\n        print(f'{subject} is not working')\r\n        raise Exception(f'{subject} is not working')\r\n    print(f'{subject} is working')\r\n\r\n\r\ndef do_any_work(subject: str):\r\n    _do_work(subject)\r\n\r\n\r\ndef do_fix_work():\r\n    _do_work('Fix')\r\n\r\n\r\nif __name__ == '__main__':\r\n    do_any_work('Error')\r\n```\r\n\r\nIn version 8.2.3 it worked correctly means `do_any_work` function was called twice with `do_fix_work` in the middle and produced the next output:\r\n```bash\r\nError is not working\r\nFix is working\r\nError is not working\r\nTraceback (most recent call last):\r\n...call-stack...\r\nException: Error is not working\r\n```\r\n\r\nAfter upgrading to 8.3.0 or 8.4.1 the code is not working the same way.\r\nThere's no additional call of `do_any_work` after `do_fix_work` and the code does not end with error:\r\n```bash\r\nError is not working\r\nFix is working\r\n\r\nProcess finished with exit code 0\r\n```",
+  "hidden_tests": [
+    "tests/test_issue_478.py"
+  ],
+  "difficulty": "hard",
+  "notes": "Hard: state shared between nested calls of the same retrying function (the wrapper reuses one Retrying object); the upstream fix copies it per call in both the sync and asyncio wrappers. HELD-OUT (Day 6): added before any Day 6 run, never used while tuning. setup_cmd installs the test-only packages tornado and typeguard.",
+  "setup_cmd": "pip install -q tornado typeguard"
+}

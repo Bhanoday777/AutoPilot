@@ -52,6 +52,30 @@ def test_optional_fields(tmp_path: Path) -> None:
                                            "difficulty": "easy", "notes": "why"}))
     assert case.case_id == "custom" and case.test_cmd == "python -m pytest -q tests"
     assert case.difficulty == "easy" and case.notes == "why"
+    assert case.setup_cmd is None
+
+
+def test_setup_cmd_runs_after_install_and_its_files_are_hidden(tmp_path: Path) -> None:
+    """Day 6 held-out cases: a case can install its test-only packages (e.g. freezegun)."""
+    from autopilot.cases import prepare_case
+    from autopilot.sandbox import IGNORE_INSTALL_ARTIFACTS
+
+    case = load_case(write_case(tmp_path, {**GOOD, "setup_cmd": "pip install freezegun"}))
+    assert case.setup_cmd == "pip install freezegun"
+
+    class Recorder(FakeSandbox):
+        installed = False
+
+        def install(self, timeout: int = 600) -> CmdResult:
+            self.installed = True
+            return CmdResult(0, "")
+
+    sb = Recorder()
+    assert prepare_case(sb, case).ok
+    assert sb.installed and sb.commands == ["pip install freezegun", IGNORE_INSTALL_ARTIFACTS]
+    plain = Recorder()
+    prepare_case(plain, load_case(write_case(tmp_path, GOOD, name="plain")))
+    assert plain.installed and plain.commands == []
 
 
 @pytest.mark.parametrize("change,message", [

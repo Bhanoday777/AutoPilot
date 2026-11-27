@@ -101,9 +101,19 @@ def free_key_help() -> str:
     return "\n".join(f"  - {s.key_env}: {s.key_url}" for s in PROVIDERS.values())
 
 
-def load_providers() -> list[ProviderConfig]:
-    """Load providers in PROVIDER_ORDER, skipping any without an API key."""
-    order = os.getenv("PROVIDER_ORDER", "gemini,groq,openrouter")
+def load_providers(only: str | None = None) -> list[ProviderConfig]:
+    """Load providers in PROVIDER_ORDER, skipping any without an API key.
+
+    `only` pins a single provider (no fallback), e.g. for a fair eval comparison;
+    it must be a known provider with its key set.
+    """
+    if only:
+        spec = PROVIDERS.get(only.strip().lower())
+        if spec is None:
+            raise ConfigError(f"Unknown provider '{only}'. Allowed (free only): {', '.join(PROVIDERS)}")
+        if not os.getenv(spec.key_env, "").strip():
+            raise ConfigError(f"--provider {spec.name} needs {spec.key_env} in .env (free key: {spec.key_url})")
+    order = only or os.getenv("PROVIDER_ORDER", "gemini,groq,openrouter")
     result: list[ProviderConfig] = []
     for raw in order.split(","):
         name = raw.strip().lower()

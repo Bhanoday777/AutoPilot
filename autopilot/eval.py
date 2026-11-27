@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import subprocess
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable
 
-from autopilot.agent import Agent, StepEvent
-from autopilot.cases import BugCase, checkout_case, load_case
+from autopilot.agent import DEFAULT_EXPLORE_LIMIT, Agent, StepEvent
+from autopilot.cases import BugCase, checkout_case, load_case, prepare_case
 from autopilot.config import PROJECT_ROOT, ProviderConfig
 from autopilot.llm import LLM
 from autopilot.sandbox import Sandbox, SandboxError
@@ -56,7 +57,8 @@ class CaseResult:
     run_dir: str
     autopilot_commit: str
     error: str | None = None
-    note: str | None = None  # a human correction or remark, shown in summary.md
+    note: str | None = None
+    gave_up: bool = False  # a human correction or remark, shown in summary.md
 
     @property
     def tokens(self) -> int:
@@ -73,6 +75,8 @@ class EvalMeta:
     max_steps: int
     date: str
     pause_seconds: float
+    provider: str | None = None  # pinned provider (no fallback), if any
+    explore_limit: int | None = None  # None: run before the exploration limit existed
 
 
 @dataclass
@@ -142,7 +146,8 @@ def _env_result(case: BugCase, traj: Trajectory, commit: str, error: str) -> Cas
 
 def run_case(case: BugCase, providers: list[ProviderConfig], max_steps: int, commit: str,
              max_diff_lines: int = DEFAULT_MAX_DIFF_LINES,
-             on_event: Callable[[StepEvent], None] | None = None) -> CaseResult:
+             on_event: Callable[[StepEvent], None] | None = None,
+             explore_limit: int = DEFAULT_EXPLORE_LIMIT) -> CaseResult:
     """Full pipeline for one case: checkout, baseline suite, agent, verifier with hidden tests."""
     traj = Trajectory(meta={"issue": f"case {case.case_id}", "case_id": case.case_id, "source": case.repo,
                             "ref": case.base_commit, "max_steps": max_steps,
@@ -152,11 +157,14 @@ def run_case(case: BugCase, providers: list[ProviderConfig], max_steps: int, com
             res, hidden = checkout_case(sb, case)
             if not res.ok:
                 return _env_result(case, traj, commit, f"checkout failed: {res.output}")
-            sb.install()
+            setup = prepare_case(sb, case)
+            if not setup.ok:
+                return _env_result(case, traj, commit, f"setup_cmd failed: {setup.output}")
             baseline = sb.run_tests()
             if not baseline.ok:  # the agent can't be judged against a suite that's already broken
                 return _env_result(case, traj, commit, f"test suite fails before the agent starts: {baseline.output}")
-            agent = Agent(LLM(providers), max_steps=max_steps, trajectory=traj, on_event=on_event)
+            agent = Agent(LLM(providers), max_steps=max_steps, trajectory=traj, on_event=on_event,
+                          explore_limit=explore_limit)
             result = agent.run(case.issue_text, sb)
             report = verify(sb, hidden=hidden or None, max_diff_lines=max_diff_lines)
     except SandboxError as exc:
@@ -175,7 +183,7 @@ def run_case(case: BugCase, providers: list[ProviderConfig], max_steps: int, com
         completion_tokens=usage.get("completion_tokens", 0), seconds=result.seconds,
         providers=dict(usage.get("calls_per_provider", {})), run_dir=relative_run_dir(traj.dir),
         autopilot_commit=commit,
-        error=result.summary if result.status == "error" else None,
+        error=result.summary if result.status == "error" else None, gave_up=result.gave_up,
     )
 
 
@@ -200,9 +208,19 @@ def load_results(out_dir: Path) -> EvalResults:
     return EvalResults(EvalMeta(**data["meta"]), cases, bool(data.get("stopped_for_quota")))
 
 
+_ACCOUNT_ID_RE = re.compile(r"\borg_[A-Za-z0-9]+")  # provider account ids inside error messages
+
+
+def _redact(text: str | None) -> str | None:
+    """Results get committed: keep provider account ids out of them."""
+    return _ACCOUNT_ID_RE.sub("org_***", text) if text else text
+
+
 def save_results(out_dir: Path, results: EvalResults) -> None:
     """Write results.json, results.csv and summary.md (called after every case)."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    for case in results.cases.values():
+        case.error = _redact(case.error)
     data = {"meta": asdict(results.meta), "stopped_for_quota": results.stopped_for_quota,
             "cases": [asdict(c) for c in results.cases.values()]}
     tmp = out_dir / "results.json.tmp"
@@ -247,7 +265,8 @@ def run_eval(cases: list[BugCase], out_dir: Path, meta: EvalMeta, runner: Callab
             save_results(out_dir, results)
             why = "report their daily quota exhausted" if is_quota_exhausted(result.error) else "failed"
             log(f"All providers {why}. Results so far are saved in {out_dir}.\n"
-                f"Resume later with the same name: python -m autopilot.cli eval --name {meta.name}")
+                f"Resume later with the same name: python -m autopilot.cli eval --name {meta.name}"
+                + (f" --provider {meta.provider}" if meta.provider else ""))
             break
     return results
 
@@ -289,7 +308,9 @@ def render_summary(meta: EvalMeta, cases: dict[str, CaseResult]) -> str:
         f"# Eval: {meta.name}", "",
         f"**Resolved {len(resolved)}/{len(scored)} ({_pct(len(resolved), len(scored))})** · "
         f"{len(excluded)} excluded" + (f" ({ex_detail})" if ex_detail else "") + " · pass@1", "",
-        f"Autopilot `{meta.autopilot_commit}` · {meta.date} · step limit {meta.max_steps} · models: {models}", "",
+        f"Autopilot `{meta.autopilot_commit}` · {meta.date} · step limit {meta.max_steps} · models: {models}"
+        + (f" · pinned provider: {meta.provider} (no fallback)" if meta.provider else "")
+        + (f" · explore limit {meta.explore_limit}" if meta.explore_limit else ""), "",
         "## Cases", "",
         "| case | repo | difficulty | verdict | failure category | steps | tokens | time |",
         "|---|---|---|---|---|---|---|---|",

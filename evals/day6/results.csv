@@ -1,0 +1,13 @@
+case_id,repo,difficulty,verdict,category,stop_reason,steps,llm_calls,prompt_tokens,completion_tokens,seconds,providers,run_dir,autopilot_commit,error
+boltons-393,https://github.com/mahmoud/boltons.git,hard,rejected,no source change,step_limit,25,25,79527,2840,1024.0,"{""groq"": 25}",runs/20261116-132428,bf19ddf-dirty,
+cachetools-405,https://github.com/tkem/cachetools.git,easy,rejected,fix breaks existing tests,step_limit,25,25,109532,5792,1262.7,"{""groq"": 25}",runs/20261116-134301,bf19ddf-dirty,
+cachetools-423,https://github.com/tkem/cachetools.git,medium,verified,resolved,error,10,10,30239,1350,363.2,"{""groq"": 10}",runs/20261116-140553,bf19ddf-dirty,All free providers failed:
+emoji-117,https://github.com/carpedm20/emoji.git,medium,rejected,no source change,step_limit,25,25,66913,2438,788.5,"{""groq"": 25}",runs/20261123-151715,bf19ddf-dirty,
+humanize-333,https://github.com/python-humanize/humanize.git,easy,rejected,no source change,step_limit,25,25,68491,2854,788.3,"{""groq"": 25}",runs/20261123-153316,bf19ddf-dirty,
+inflect-242,https://github.com/jaraco/inflect.git,easy,verified,resolved,finished,15,15,35919,1162,365.2,"{""groq"": 15}",runs/20261123-154834,bf19ddf-dirty,
+more-itertools-1304,https://github.com/more-itertools/more-itertools.git,medium,rejected,no source change,step_limit,25,25,73754,4099,905.3,"{""groq"": 25}",runs/20261123-155611,bf19ddf-dirty,
+parse-220,https://github.com/r1chardj0n3s/parse.git,hard,rejected,no source change,step_limit,25,25,97221,5535,1263.2,"{""groq"": 25}",runs/20261124-134117,bf19ddf-dirty,
+semver-484,https://github.com/python-semver/python-semver.git,medium,rejected,no source change,step_limit,25,25,72704,2481,1020.7,"{""groq"": 25}",runs/20261124-140339,bf19ddf-dirty,
+tabulate-267,https://github.com/astanin/python-tabulate.git,easy,rejected,no source change,step_limit,25,25,66061,3253,904.4,"{""groq"": 25}",runs/20261126-131304,bf19ddf-dirty,
+tenacity-478,https://github.com/jd/tenacity.git,hard,rejected,no source change,step_limit,25,25,84864,3319,1146.1,"{""groq"": 25}",runs/20261126-132929,bf19ddf-dirty,
+validators-373,https://github.com/python-validators/validators.git,medium,verified,resolved,step_limit,25,25,82920,7208,969.7,"{""groq"": 25}",runs/20261127-181316,bf19ddf-dirty,

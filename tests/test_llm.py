@@ -107,6 +107,9 @@ def test_classify_error() -> None:
     assert classify_error(_status_error(openai.InternalServerError, 503, "down")) == TRANSIENT
     assert classify_error(_status_error(openai.BadRequestError, 400, "context too long")) == FATAL
     assert classify_error(_status_error(openai.AuthenticationError, 401, "bad key")) == FATAL
+    # Day 6 eval, boltons-393 step 8: pinned to groq, this was treated as fatal and ended the case.
+    groq_bad_json = "Error code: 400 - Failed to parse tool call arguments as JSON"
+    assert classify_error(_status_error(openai.BadRequestError, 400, groq_bad_json)) == BAD_TOOL_CALL
 
 
 # --- the two real failures ------------------------------------------------------------

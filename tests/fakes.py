@@ -31,7 +31,7 @@ class FakeSandbox:
         return CmdResult(0, "")
 
     def exists(self, path: str) -> bool:
-        return path in self.files
+        return path in self.files or any(f.startswith(path.rstrip("/") + "/") for f in self.files)
 
     def exec(self, cmd: str, workdir: str = "", timeout: int = 120) -> CmdResult:
         self.commands.append(cmd)

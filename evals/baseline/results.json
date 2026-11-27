@@ -9,7 +9,9 @@
     },
     "max_steps": 25,
     "date": "2026-11-07",
-    "pause_seconds": 60
+    "pause_seconds": 60,
+    "provider": null,
+    "explore_limit": null
   },
   "stopped_for_quota": false,
   "cases": [
@@ -83,7 +85,8 @@
       "run_dir": "runs/20261109-214641",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": null
+      "note": null,
+      "gave_up": false
     },
     {
       "case_id": "cachetools-405",
@@ -155,7 +158,8 @@
       "run_dir": "runs/20261109-220508",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": null
+      "note": null,
+      "gave_up": false
     },
     {
       "case_id": "cachetools-423",
@@ -227,7 +231,8 @@
       "run_dir": "runs/20261110-205314",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": null
+      "note": null,
+      "gave_up": false
     },
     {
       "case_id": "inflect-242",
@@ -299,7 +304,8 @@
       "run_dir": "runs/20261110-210244",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": "category corrected from 'step limit' to 'no source change': the only 'source' change was a LICENSE file that inflect's build tooling wrote during install, not the agent (harness bug, fixed in Sandbox.install). The agent made no source edit; verdict unchanged (rejected)."
+      "note": "category corrected from 'step limit' to 'no source change': the only 'source' change was a LICENSE file that inflect's build tooling wrote during install, not the agent (harness bug, fixed in Sandbox.install). The agent made no source edit; verdict unchanged (rejected).",
+      "gave_up": false
     },
     {
       "case_id": "more-itertools-1304",
@@ -371,7 +377,8 @@
       "run_dir": "runs/20261110-212128",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": null
+      "note": null,
+      "gave_up": false
     },
     {
       "case_id": "parse-220",
@@ -444,7 +451,8 @@
       "run_dir": "runs/20261110-213335",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": "Groq's daily quota ran out mid-case: 21 steps on groq gpt-oss-120b, 4 on openrouter nemotron-3-ultra:free."
+      "note": "Groq's daily quota ran out mid-case: 21 steps on groq gpt-oss-120b, 4 on openrouter nemotron-3-ultra:free.",
+      "gave_up": false
     },
     {
       "case_id": "semver-484",
@@ -516,7 +524,8 @@
       "run_dir": "runs/20261114-112258",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": null
+      "note": null,
+      "gave_up": false
     },
     {
       "case_id": "tabulate-267",
@@ -588,7 +597,8 @@
       "run_dir": "runs/20261114-114126",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": null
+      "note": null,
+      "gave_up": false
     },
     {
       "case_id": "validators-373",
@@ -661,7 +671,8 @@
       "run_dir": "runs/20261114-115856",
       "autopilot_commit": "b907205-dirty",
       "error": null,
-      "note": "Groq's daily quota ran out mid-case: 14 steps on groq gpt-oss-120b, 11 on openrouter nemotron-3-ultra:free."
+      "note": "Groq's daily quota ran out mid-case: 14 steps on groq gpt-oss-120b, 11 on openrouter nemotron-3-ultra:free.",
+      "gave_up": false
     }
   ]
 }

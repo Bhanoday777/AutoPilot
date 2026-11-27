@@ -9,11 +9,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from autopilot.sandbox import CmdResult
+from autopilot.sandbox import IGNORE_INSTALL_ARTIFACTS, CmdResult
 
 CASE_FILE = "case.json"
 REQUIRED = ("repo", "base_commit", "issue_title", "issue_body", "fix_commit", "hidden_tests")
-OPTIONAL = ("case_id", "issue_url", "test_cmd", "difficulty", "notes")
+OPTIONAL = ("case_id", "issue_url", "test_cmd", "setup_cmd", "difficulty", "notes")
 DIFFICULTIES = ("easy", "medium", "hard")
 _SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 _TMP = ".autopilot_hidden_tmp"
@@ -40,6 +40,7 @@ class BugCase:
     hidden_tests: tuple[str, ...] = field(default_factory=tuple)  # test files changed upstream
     issue_url: str | None = None
     test_cmd: str | None = None  # replaces "python -m pytest -q --tb=short" if the repo needs it
+    setup_cmd: str | None = None  # extra install step, e.g. test-only packages; runs while online
     difficulty: str | None = None
     notes: str | None = None
 
@@ -91,6 +92,7 @@ def load_case(path: str | Path) -> BugCase:
         hidden_tests=tuple(hidden),
         issue_url=data.get("issue_url") or None,
         test_cmd=data.get("test_cmd") or None,
+        setup_cmd=data.get("setup_cmd") or None,
         difficulty=difficulty,
         notes=data.get("notes") or None,
     )
@@ -122,3 +124,12 @@ def checkout_case(sb: Any, case: BugCase) -> tuple[CmdResult, dict[str, str]]:
         f"git commit -q -m {shlex.quote('base ' + case.base_commit[:12])}"
     )
     return res, hidden
+
+
+def prepare_case(sb: Any, case: BugCase) -> CmdResult:
+    """Install the repo, then run the case's setup_cmd (if any) and hide the files it created."""
+    res = sb.install()
+    if case.setup_cmd:
+        res = sb.exec(case.setup_cmd, timeout=600)
+        sb.exec(IGNORE_INSTALL_ARTIFACTS)
+    return res

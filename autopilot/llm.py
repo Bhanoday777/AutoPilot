@@ -47,7 +47,8 @@ BAD_TOOL_CALL = "bad_tool_call"  # model emitted an unknown or malformed tool ca
 TRANSIENT = "transient"        # timeouts, connection errors, 5xx
 FATAL = "fatal"                # anything else: fall through to the next provider
 
-_BAD_TOOL_MARKERS = ("tool_use_failed", "tool call validation failed", "which was not in request.tools")
+_BAD_TOOL_MARKERS = ("tool_use_failed", "tool call validation failed", "which was not in request.tools",
+                     "failed to parse tool call arguments")
 
 
 def classify_error(exc: Exception) -> str:

@@ -198,13 +198,25 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+def _report_fields(result: Mapping[str, Any]) -> tuple[str, str, str]:
+    """(root cause, what changed, test evidence) from the structured finish, or parsed from older summaries."""
+    finish = result.get("finish") or {}
+    if finish.get("root_cause"):
+        return (str(finish["root_cause"]), str(finish.get("fix_description") or ""),
+                str(finish.get("test_evidence") or ""))
+    summary = str(result.get("summary") or "")
+    root, change = split_summary(summary)
+    evidence = _EVIDENCE_RE.search(summary)
+    return root, change, summary[evidence.end():].strip() if evidence else ""
+
+
 def build_pr(issue: Any, result: Mapping[str, Any], report: VerificationReport,
              files: Mapping[str, tuple[str, int, int]]) -> PullRequestDraft:
     """Fill the PR templates from the issue, the agent's result, the verifier and the diff.
 
     `files` maps path -> (status, added lines, removed lines).
     """
-    root, change = split_summary(str(result.get("summary") or ""))
+    root, change, evidence = _report_fields(result)
     file_lines = "\n".join(f"- `{p}` ({s}, +{a}/-{r})" for p, (s, a, r) in files.items()) or "- (no files)"
     changes = f"{change}\n\nFiles:\n{file_lines}" if change else f"Files:\n{file_lines}"
     checks = "\n".join(f"| {_cell(c.name)} | {ICONS[c.status]} {c.status} | {_cell(c.reason)} |"
@@ -213,7 +225,9 @@ def build_pr(issue: Any, result: Mapping[str, Any], report: VerificationReport,
     providers = ", ".join(f"{k}: {v}" for k, v in (usage.get("calls_per_provider") or {}).items()) or "-"
     root_text = root or "(the agent's summary did not state a root cause)"
     body = PR_BODY_TEMPLATE.format(
-        number=issue.number, root_cause=root_text, changes=changes, verdict=report.verdict,
+        number=issue.number, root_cause=root_text, changes=changes,
+        test_evidence=evidence or "(the agent did not report test evidence; see the verification below)",
+        verdict=report.verdict,
         verdict_summary=report.summary, checks=checks, steps=result.get("steps", 0),
         calls=usage.get("calls", 0), prompt_tokens=usage.get("prompt_tokens", 0),
         completion_tokens=usage.get("completion_tokens", 0), seconds=float(result.get("seconds") or 0),

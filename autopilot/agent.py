@@ -11,13 +11,21 @@ from typing import Any, Callable
 
 from autopilot.llm import LLM, LLMError
 from autopilot.prompts import (
-    EXPLORE_NUDGE, LOW_STEPS_WARNING, NUDGE, REPRO_FIRST, REPRO_TEST_PATH, SYSTEM_PROMPT, task_prompt,
+    EXPLORE_BLOCK_MARK, EXPLORE_NUDGE, FINISH_REFUSED, FIX_FAILED_MARK, LOW_STEPS_WARNING, NUDGE, REPRO_TEST_PATH,
+    SYSTEM_PROMPT, THEORY_REQUIRED, explore_block, fix_failed_note, repro_help, reread_block, task_prompt,
 )
 from autopilot.tools import (
-    TOOL_SCHEMAS, ToolError, execute_tool, is_error, is_test_path, normalize_args, safe_path,
+    FINISH_FIELDS, TOOL_SCHEMAS, ToolError, as_bool, execute_tool, is_error, is_test_path, normalize_args,
+    run_tests, safe_path,
 )
 from autopilot.trajectory import Trajectory
 
+__all__ = ["Agent", "AgentResult", "StepEvent", "EXPLORE_BLOCK_MARK", "FIX_FAILED_MARK", "message_to_dict"]
+
+EXPLORE_TOOLS = {"list_files", "read_file", "search_code"}
+PROGRESS_TOOLS = {"edit_file", "create_file", "run_tests", "run_command"}  # reset the exploration count
+DEFAULT_EXPLORE_LIMIT = 6  # baseline successes explored <= 10 of 25 steps; failures 11-23
+MIN_THEORY_CHARS = 20  # an assistant reply this long counts as a stated hypothesis / theory
 MAX_NUDGES = 2
 ARG_KEEP_CHARS = 200  # string arguments longer than this are stubbed once their result is compacted
 MIN_SUMMARY_CHARS = 20
@@ -43,6 +51,8 @@ class AgentResult:
     seconds: float = 0.0
     # Estimated prompt tokens per category, summed over all calls (see prompt_breakdown).
     token_breakdown: dict[str, int] = field(default_factory=dict)
+    finish: dict[str, Any] | None = None  # structured finish: root_cause, fix_description, test_evidence, gave_up
+    gave_up: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """Return the result as a plain dict."""
@@ -135,15 +145,44 @@ def _stub_long_args(raw: str) -> str:
     return json.dumps(args) if changed else raw
 
 
-def _needs_repro_first(name: str, args: dict[str, Any] | str) -> str | None:
-    """Refuse source edits until the repro test has been seen failing (workflow step 3)."""
+def _source_edit_path(name: str, args: dict[str, Any] | str) -> str | None:
+    """The path of an edit_file call on a non-test file, else None."""
     if name != "edit_file" or not isinstance(args, dict):
         return None
     try:
         path = safe_path(str(args.get("path") or args.get("file_path") or ""))
     except ToolError:
         return None  # let the tool report the bad path
-    return None if is_test_path(path) else "ERROR: " + REPRO_FIRST
+    return None if is_test_path(path) else path
+
+
+def _tests_dir(sandbox: Any) -> str:
+    """Where the repo keeps its tests (tests/ or test/)."""
+    return next((d for d in ("tests", "test") if sandbox.exists(d)), "tests")
+
+
+def _needs_repro_first(name: str, args: dict[str, Any] | str, sandbox: Any) -> str | None:
+    """Refuse source edits until the repro test has been seen failing, explaining how to write it.
+
+    Baseline: inflect-242 and tabulate-267 found the right line, were blocked by a one-line
+    message, and never wrote the repro test in the remaining ~20 steps.
+    """
+    path = _source_edit_path(name, args)
+    return None if path is None else repro_help(path, _tests_dir(sandbox))
+
+
+def _failing_ids(result: str) -> set[str]:
+    """Failing test ids from a run_tests result (a placeholder if pytest named none)."""
+    ids = set(_FAILED_RE.findall(result))
+    return ids or {"(tests failed; see output)"}
+
+
+def _next_action(repro_created: bool, repro_failed: bool, source_edited: bool) -> str:
+    if not repro_created:
+        return f"create_file {REPRO_TEST_PATH} with a failing test from the issue's example"
+    if repro_failed and not source_edited:
+        return "make the source edit your hypothesis points to"
+    return "run the tests"
 
 
 def _repro_seen_failing(target: str, result: str) -> bool:
@@ -175,20 +214,36 @@ class _ReadLog:
     def __init__(self) -> None:
         self.reads: dict[str, list[tuple[int, int, int]]] = {}  # path -> (start, end, step)
 
-    def note(self, args: dict[str, Any] | str, step: int) -> str | None:
+    @staticmethod
+    def _range(args: dict[str, Any] | str) -> tuple[str, int, int] | None:
         try:
             a = normalize_args("read_file", args) if isinstance(args, dict) else None
             if a is None:
                 return None
             path = safe_path(str(a.get("path") or ""))
             start = max(1, int(a.get("start_line") or 1))
-            end = int(a.get("end_line") or start + READ_WINDOW - 1)
+            return path, start, int(a.get("end_line") or start + READ_WINDOW - 1)
         except (ToolError, TypeError, ValueError):
             return None
-        earlier = next((n for s, e, n in self.reads.get(path, []) if s <= start and end <= e), None)
-        self.reads.setdefault(path, []).append((start, end, step))
-        if earlier is None:
+
+    def earlier(self, args: dict[str, Any] | str) -> tuple[str, int, int, int] | None:
+        """(path, start, end, step) if these lines were already read and are unchanged."""
+        rng = self._range(args)
+        if rng is None:
             return None
+        path, start, end = rng
+        step = next((n for s, e, n in self.reads.get(path, []) if s <= start and end <= e), None)
+        return None if step is None else (path, start, end, step)
+
+    def note(self, args: dict[str, Any] | str, step: int) -> str | None:
+        rng = self._range(args)
+        if rng is None:
+            return None
+        seen = self.earlier(args)
+        self.reads.setdefault(rng[0], []).append((rng[1], rng[2], step))
+        if seen is None:
+            return None
+        path, start, end, earlier = seen
         return (f"{REPEAT_MARK} lines {start}-{end} of {path} at step {earlier} and the file has not "
                 "changed since. Stop re-reading: write or run the repro test, or make an edit.")
 
@@ -260,6 +315,26 @@ def _status_of(name: str, result: str) -> str:
     return "error" if is_error(result) else "ok"
 
 
+@dataclass
+class _RunState:
+    """What the loop knows about the run so far (drives the guardrails)."""
+
+    suite_green: bool = False      # full suite passed and nothing has changed since
+    repro_failed: bool = False     # the repro test has been seen failing
+    repro_created: bool = False
+    source_edited: bool = False
+    explore_nudged: bool = False
+    explore_streak: int = 0        # list/read/search calls since the last edit or test run
+    fix_attempts: int = 0          # source edits applied
+    last_failing: set[str] = field(default_factory=set)        # ids failing in the latest failed run
+    failing_before_fix: set[str] = field(default_factory=set)  # ids failing just before the latest edit
+    awaiting_theory: bool = False  # a fix failed; the next source edit needs a stated theory
+    read_log: _ReadLog = field(default_factory=_ReadLog)
+
+    def next_action(self) -> str:
+        return _next_action(self.repro_created, self.repro_failed, self.source_edited)
+
+
 class Agent:
     """Runs the reproduce -> fix -> verify loop against a Sandbox."""
 
@@ -271,6 +346,7 @@ class Agent:
         trajectory: Trajectory | None = None,
         on_event: Callable[[StepEvent], None] | None = None,
         require_repro: bool = True,
+        explore_limit: int = DEFAULT_EXPLORE_LIMIT,
     ) -> None:
         self.llm = llm or LLM()
         self.require_repro = require_repro
@@ -278,6 +354,7 @@ class Agent:
         self.keep_full_results = keep_full_results
         self.trajectory = trajectory
         self.on_event = on_event
+        self.explore_limit = explore_limit
 
     def run(self, issue_text: str, sandbox: Any) -> AgentResult:
         """Run the agent on an issue until finish, the step limit, or an LLM failure."""
@@ -288,12 +365,10 @@ class Agent:
         ]
         tool_log: list[tuple[int, str, str]] = []  # (message index, tool name, status)
         status, summary, steps, nudges = "step_limit", "", 0, 0
+        finish_report: dict[str, Any] | None = None
         breakdown_total = dict.fromkeys(BREAKDOWN_KEYS, 0)
-        suite_green = False  # full suite passed and nothing has changed since
-        repro_failed = not self.require_repro  # the repro test has been seen failing
-        repro_created = source_edited = explore_nudged = False
-        read_log = _ReadLog()
-        explore_limit = max(3, self.max_steps // 3)  # steps allowed before a repro test exists
+        st = _RunState(repro_failed=not self.require_repro)
+        nudge_step = max(3, self.max_steps // 3)  # steps allowed before a repro test exists
 
         while steps < self.max_steps:
             self._compact(messages, tool_log)
@@ -313,7 +388,7 @@ class Agent:
             calls = assistant.get("tool_calls", [])
 
             if not calls:
-                if suite_green and len(text) >= MIN_SUMMARY_CHARS:
+                if st.suite_green and len(text) >= MIN_SUMMARY_CHARS:
                     # The model wrote its summary as text instead of calling finish. The full
                     # suite already passed with no changes since, so accept it rather than
                     # spending another call (and free-tier tokens) on a nudge.
@@ -337,43 +412,27 @@ class Agent:
             for i, call in enumerate(calls):
                 name = call["function"]["name"]
                 args = _parse_args(call["function"]["arguments"])
-                blocked = None if repro_failed else _needs_repro_first(name, args)
+                blocked = self._guard(name, args, text, st, sandbox)
                 result = blocked or execute_tool(sandbox, name, args)
-                note = None
-                if name == "read_file" and not is_error(result):
-                    note = read_log.note(args, steps)
-                elif (name == "run_tests" and source_edited and isinstance(args, dict)
-                      and not str(args.get("target") or "").strip() and result.startswith("exit_code=1")):
-                    note = _broken_tests_note(result, sandbox)
-                if note:
-                    result = f"{result}\n\n{note}"
+                report = None
+                if name == "finish" and not is_error(result):
+                    result, report = self._check_finish(args, result, st, sandbox)
+                if not blocked:
+                    note = self._after(name, args, result, steps, st, sandbox)
+                    if note:
+                        result = f"{result}\n\n{note}"
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": result})
                 tool_log.append((len(messages) - 1, name, _status_of(name, result)))
                 shown_args = args if isinstance(args, dict) else {"raw": args}
                 self._emit(steps, provider, text if i == 0 else "", name, shown_args, result,
                            not is_error(result), tokens if i == 0 else None)
-                if name == "finish" and not is_error(result):
-                    finished, summary = True, str(shown_args.get("summary", ""))
-                if name == "run_tests":
-                    target = str(shown_args.get("target") or "").strip()
-                    if not target:
-                        suite_green = result.startswith("exit_code=0")
-                    repro_failed = repro_failed or _repro_seen_failing(target, result)
-                elif name in FILE_CHANGING_TOOLS and not result.startswith("ERROR"):
-                    suite_green = False
-                    changed = None if name == "run_command" else _changed_path(name, shown_args)
-                    read_log.changed(changed)
-                    if changed == REPRO_TEST_PATH:
-                        repro_created = True
-                    elif name == "edit_file" and changed and not is_test_path(changed):
-                        source_edited = True
-                    if name == "run_command":
-                        repro_failed = repro_failed or _repro_command_failed(shown_args, result)
+                if report is not None:
+                    finished, finish_report, summary = True, report, _finish_summary(report)
             if finished:
                 status = "finished"
                 break
-            if not repro_created and not explore_nudged and steps >= explore_limit:
-                explore_nudged = True
+            if not st.repro_created and not st.explore_nudged and steps >= nudge_step:
+                st.explore_nudged = True
                 messages.append({"role": "user", "content": EXPLORE_NUDGE})
             if self.max_steps - steps == WARN_STEPS_LEFT:
                 messages.append({"role": "user", "content": LOW_STEPS_WARNING.format(n=WARN_STEPS_LEFT)})
@@ -388,7 +447,100 @@ class Agent:
             usage=self.llm.usage.as_dict(),
             seconds=round(time.monotonic() - start, 1),
             token_breakdown=breakdown_total,
+            finish=finish_report,
+            gave_up=bool(finish_report and finish_report["gave_up"]),
         )
+
+    # ---- guardrails ----------------------------------------------------------------------------
+
+    def _guard(self, name: str, args: dict[str, Any] | str, text: str, st: _RunState, sandbox: Any) -> str | None:
+        """Refuse a call before it runs: an error string, or None to let it run."""
+        if not st.repro_failed:
+            blocked = _needs_repro_first(name, args, sandbox)
+            if blocked:
+                return blocked
+        has_theory = len(text) >= MIN_THEORY_CHARS
+        if st.awaiting_theory and _source_edit_path(name, args) and not has_theory:
+            return THEORY_REQUIRED
+        if name in EXPLORE_TOOLS and st.explore_streak >= self.explore_limit:
+            seen = st.read_log.earlier(args) if name == "read_file" else None
+            if seen:  # re-reading unchanged lines past the limit is never useful
+                path, lo, hi, step = seen
+                return reread_block(path, lo, hi, step, st.next_action())
+            if not has_theory:
+                return explore_block(st.explore_streak, st.next_action())
+        return None
+
+    def _after(self, name: str, args: dict[str, Any] | str, result: str, step: int, st: _RunState,
+               sandbox: Any) -> str | None:
+        """Update the run state after a call ran, and return a note to append to its output."""
+        shown = args if isinstance(args, dict) else {}
+        ok = not result.startswith("ERROR")
+        if name in EXPLORE_TOOLS:
+            st.explore_streak += 1
+            return st.read_log.note(args, step) if name == "read_file" and not is_error(result) else None
+        if name in PROGRESS_TOOLS and ok:
+            st.explore_streak = 0
+
+        if name == "run_tests":
+            target = str(shown.get("target") or "").strip()
+            if not target:
+                st.suite_green = result.startswith("exit_code=0")
+            st.repro_failed = st.repro_failed or _repro_seen_failing(target, result)
+            if result.startswith("exit_code=0"):
+                st.awaiting_theory = False
+                st.last_failing = set()
+                return None
+            failing = _failing_ids(result)
+            notes: list[str | None] = []
+            if st.source_edited:
+                if not target:
+                    notes.append(_broken_tests_note(result, sandbox))
+                notes.append(self._fix_failed(failing, target, st))
+            st.last_failing = failing
+            return "\n\n".join(n for n in notes if n) or None
+
+        if name in FILE_CHANGING_TOOLS and ok:
+            st.suite_green = False
+            changed = None if name == "run_command" else _changed_path(name, shown)
+            st.read_log.changed(changed)
+            if changed == REPRO_TEST_PATH:
+                st.repro_created = True
+            elif name == "edit_file" and changed and not is_test_path(changed):
+                st.source_edited = True
+                st.fix_attempts += 1
+                st.failing_before_fix = set(st.last_failing)
+                st.awaiting_theory = False
+            if name == "run_command":
+                st.repro_failed = st.repro_failed or _repro_command_failed(shown, result)
+        return None
+
+    @staticmethod
+    def _fix_failed(failing: set[str], target: str, st: _RunState) -> str:
+        """Compare the failures with those just before the latest edit, and ask for a new theory."""
+        before = st.failing_before_fix
+        if target:  # a targeted run only says something about that target
+            prefix = target.split("::")[0]
+            before = {t for t in before if t.startswith(prefix)}
+        st.awaiting_theory = True
+        return fix_failed_note(st.fix_attempts, sorted(failing & before), sorted(failing - before),
+                               sorted(before - failing))
+
+    @staticmethod
+    def _check_finish(args: dict[str, Any] | str, result: str, st: _RunState,
+                      sandbox: Any) -> tuple[str, dict[str, Any] | None]:
+        """Accept finish only on a green full suite, unless the agent explicitly gives up."""
+        fields = normalize_args("finish", args) if isinstance(args, dict) else {}
+        report: dict[str, Any] = {k: str(fields.get(k, "")).strip() for k in FINISH_FIELDS}
+        report["gave_up"] = as_bool(fields.get("gave_up", False))
+        if report["gave_up"]:
+            return result, report
+        suite = run_tests(sandbox)
+        st.suite_green = suite.startswith("exit_code=0")
+        if not st.suite_green:
+            return FINISH_REFUSED + suite, None
+        return result, report
+
 
     def _compact(self, messages: list[dict[str, Any]], tool_log: list[tuple[int, str, str]]) -> None:
         """Replace all but the last N tool outputs with a one-line summary, and stub the
@@ -412,3 +564,10 @@ class Agent:
             self.trajectory.add_step(step, provider, text, tool, args, result, ok, tokens)
         if self.on_event:
             self.on_event(StepEvent(step, self.max_steps, provider, text, tool, args, result, ok, tokens))
+
+
+def _finish_summary(report: dict[str, Any]) -> str:
+    """The structured finish as labelled text (also read by the PR builder for older runs)."""
+    text = (f"Root cause: {report['root_cause']}\nFix: {report['fix_description']}\n"
+            f"Test evidence: {report['test_evidence']}")
+    return text + ("\n(The agent gave up.)" if report["gave_up"] else "")

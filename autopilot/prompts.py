@@ -17,15 +17,16 @@ Workflow, in order:
 4. VERIFY: run the repro test, then the full suite (run_tests, no target). Both must pass.
    If an existing test now fails, your fix is wrong or too broad: read its expected value and
    change the fix so it and the repro pass. Never repeat an edit that did not work.
-5. FINISH: as soon as both pass, call finish with the root cause, the fix (file + change) and
-   the test evidence (repro failed before, passes after; suite result).
+5. FINISH: once both pass, call finish with root_cause, fix_description (file + change) and
+   test_evidence (repro failed before, passes after; suite result). It is refused while the
+   suite fails; if you cannot fix it, use gave_up=true.
 
 Rules:
 - One tool call per reply, with at most one short sentence before it.
 - Read a file before editing it. edit_file's old_str must match exactly once: copy it without
   line-number prefixes, with exact indentation.
 - Old tool outputs are shortened; re-read only the lines you need.
-- If stuck, call finish and say honestly what failed. Never claim success without passing tests.
+- Never claim success without passing tests.
 """
 
 TASK_TEMPLATE = """Fix this GitHub issue in the repository.
@@ -46,7 +47,67 @@ EXPLORE_NUDGE = ("You have spent many steps exploring without a repro test. Stop
                  f"create {REPRO_TEST_PATH} now from what you already know, then run it.")
 
 NUDGE = ("You replied without calling a tool. If you are done, call the finish tool now with "
-         "your summary as its argument; otherwise call the next tool you need.")
+         "root_cause, fix_description and test_evidence; otherwise call the next tool you need.")
+
+
+def module_for(path: str) -> str:
+    """Dotted import path for a source file: src/calc/stats.py -> calc.stats, pkg/__init__.py -> pkg."""
+    parts = path.removesuffix(".py").split("/")
+    if parts and parts[0] == "src":
+        parts = parts[1:]
+    if parts and parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts) or "your_module"
+
+
+def repro_help(edit_path: str, tests_dir: str) -> str:
+    """Why a source edit was blocked, and exactly how to write the failing test first."""
+    return f"""ERROR: edit NOT applied. Reproduce first: write a failing test, see it fail, then redo your edit.
+1. create_file {REPRO_TEST_PATH}. Existing tests live in {tests_dir}/; open one to copy its import style.
+2. Use the issue's own example and assert the result the issue expects, e.g.:
+
+    from {module_for(edit_path)} import <name>   # the function or class from the issue
+
+    def test_issue_example():
+        assert <name>(<input from the issue>) == <result the issue expects>
+        # if the issue expects an error: with pytest.raises(<ErrorType>): <name>(...)
+
+3. run_tests {REPRO_TEST_PATH} and confirm it FAILS for the issue's reason, then apply your edit again."""
+
+
+def explore_block(count: int, next_action: str) -> str:
+    """Refusal once the exploration limit is hit without a stated hypothesis."""
+    return (f"ERROR: {EXPLORE_BLOCK_MARK}: {count} list/read/search calls in a row without an edit or a "
+            "test run. To explore further, state your hypothesis in one sentence in your reply (which file "
+            f"and function are wrong, and why) next to the tool call. Better: act on it now and {next_action}.")
+
+
+def reread_block(path: str, start: int, end: int, step: int, next_action: str) -> str:
+    """Refusal to re-read unchanged lines once the exploration limit is hit."""
+    return (f"ERROR: you already read lines {start}-{end} of {path} at step {step} and the file has not "
+            f"changed. Use what you read; {next_action}.")
+
+
+def fix_failed_note(attempt: int, still: list[str], new: list[str], fixed: list[str]) -> str:
+    """After a fix: what changed in the failures, and a request to revise the theory before editing again."""
+    def fmt(ids: list[str]) -> str:
+        return ", ".join(ids[:5]) + (f" (+{len(ids) - 5} more)" if len(ids) > 5 else "")
+    parts = [f"{label}: {fmt(ids)}" for label, ids in
+             (("still failing", still), ("newly failing", new), ("now passing", fixed)) if ids]
+    compared = ("Compared with before that edit: " + "; ".join(parts) + ". ") if parts else ""
+    return (f"NOTE: {FIX_FAILED_MARK} {attempt} did not make the tests pass. {compared}Before editing again, write "
+            "in your reply what your root-cause theory was and why this output shows it was wrong or "
+            "incomplete, then make a DIFFERENT change (not the same idea again).")
+
+
+THEORY_REQUIRED = ("ERROR: edit NOT applied. Your last fix did not make the tests pass. First write your revised "
+                   "root-cause theory in one or two sentences in your reply, then call edit_file in the same reply.")
+
+FINISH_REFUSED = ("ERROR: finish refused: the full test suite fails (output below). Fix the failures, or if you "
+                  "cannot, call finish again with gave_up=true and say what you tried.\n")
+
+EXPLORE_BLOCK_MARK = "Exploration limit reached"
+FIX_FAILED_MARK = "Fix attempt"
 
 
 def parse_issue(text: str) -> tuple[str, str]:
@@ -76,6 +137,9 @@ PR_BODY_TEMPLATE = """Fixes #{number}
 ## What changed
 {changes}
 
+## Test evidence (as reported by the agent)
+{test_evidence}
+
 ## Verification
 **Verdict: {verdict}** ({verdict_summary})
 
@@ -94,5 +158,7 @@ PR_COMMIT_TEMPLATE = """Fix #{number}: {title}
 {root_cause}
 
 Verifier: {verdict_summary}
-Generated by Autopilot (AI agent); needs human review.
+Needs human review.
+
+Generated-by: Autopilot (AI agent)
 """

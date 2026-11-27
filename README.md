@@ -109,9 +109,23 @@ The verdict is **verified** (every check passes; warnings allowed), **unverified
 the bug existed: no repro test, or it passed on the original code) or **rejected** (any other
 failure). The CLI prints it as a ✓/✗ table and saves it to `runs/<run>/verification.json`.
 
-The loop also steers the agent away from patterns seen in real runs: re-reading unchanged code
-gets a note to act instead, a fix that breaks an existing test gets a note naming that test, and a
-long exploration with no repro test yet gets one nudge to write it.
+The loop also steers the agent away from patterns seen in real runs (the Day 6 ones come straight
+from the baseline trajectories):
+
+- **Reproduce first, with help.** A source edit before the repro test has failed is refused, and
+  the refusal says where tests live, how to import the code, and gives a test skeleton (baseline:
+  two easy cases found the right line, were blocked, and never wrote the test).
+- **Exploration limit.** After 6 list/read/search calls in a row (`--explore-limit`) without an edit
+  or a test run, further exploration is refused unless the agent states a hypothesis, and re-reading
+  unchanged lines is refused outright (baseline: failures explored 11–23 of 25 steps).
+- **Second fix attempt.** When tests fail after a fix, the output shows what is still failing,
+  newly failing and now passing compared with before the edit, and the next source edit is refused
+  until the agent writes a revised root-cause theory (baseline: no run ever edited twice).
+- **finish needs green tests.** `finish` runs the full suite and is refused while it fails, unless
+  the agent sets `gave_up=true`. It takes `root_cause`, `fix_description` and `test_evidence`,
+  which the PR description uses directly.
+- A fix that breaks an existing test gets a note naming the test and showing its code, and a long
+  exploration with no repro test yet gets one nudge to write it.
 
 | Tool | What it does |
 |---|---|
@@ -123,7 +137,7 @@ long exploration with no repro test yet gets one nudge to write it.
 | `run_tests` | pytest (`-q --tb=short`), full suite or one target; output trimmed to the first failure + summary |
 | `run_command` | allowlisted: python, pytest, pip install, rg, ls, cat, head, tail, grep, find, git status/diff/log |
 | `git_diff` | current changes |
-| `finish` | ends the run with a summary |
+| `finish` | ends the run with `root_cause`, `fix_description`, `test_evidence` (and `gave_up`); refused while the suite fails |
 
 **Staying inside free-tier limits.** The LLM client tracks each provider's requests and tokens
 over a 60-second window and waits *before* a request would exceed its free limit (defaults in
@@ -142,9 +156,17 @@ after a passing full suite with no changes since, that is accepted as `finish`.
 
 ```powershell
 python -m autopilot.cli eval --name baseline                # every case in cases/
+python -m autopilot.cli eval --name day6 --provider groq    # pinned to one provider, no fallback
 python -m autopilot.cli eval --name baseline --only parse-220 tabulate-267
-# Options: --pause 60 (seconds between cases), --max-steps 25, --max-diff-lines 150, --cases cases/
+# Options: --pause 60 (seconds between cases), --max-steps 25, --max-diff-lines 150, --cases cases/,
+#          --provider <name> (no fallback), --explore-limit 6
+python -m autopilot.cli compare evals/baseline evals/day6   # writes evals/comparison.md
 ```
+
+`compare` reports the original cases (in both evals) before vs after: the headline, a per-case
+table with verdicts, steps and tokens, and the failure categories. Cases that exist only in the
+newer eval are **held-out** cases and are reported separately. For a fair comparison, pin the
+provider with `--provider` so no case is finished by a fallback model.
 
 Each case runs once (pass@1), one at a time, through the full pipeline: checkout at the pre-fix
 commit, the suite must pass before the agent starts, then the agent, then the verifier including
@@ -178,6 +200,16 @@ install: the suite passes at the base commit, and the upstream test fails at the
 passes with the upstream fix. Candidates that failed validation were skipped (e.g. tests already
 failing at base, or test dependencies a simple install doesn't provide).
 
+An optional `setup_cmd` in `case.json` runs after install, while the sandbox is still online, for a
+repo's test-only packages (e.g. `pip install -e ".[tests]"`); the tests themselves still run offline.
+Only the Day 6 held-out cases use it.
+
+**Held-out cases** (`humanize-333`, `emoji-117`, `tenacity-478`) were added and validated before
+any Day 6 eval run and were never used while tuning the agent; they are only run in the final eval.
+`emoji-117` is borderline: its hidden test also checks `emoji_count()`, which the issue doesn't
+mention. A fourth candidate (`wcwidth` #8) was rejected because its 2015 issue asks for the
+opposite of what the 2025 fix and its test expect.
+
 ## Results
 
 ### Baseline (before Day 6 improvements)
@@ -210,13 +242,66 @@ re-reading the same lines (up to 11 repeats). In two easy cases (inflect-242, ta
 found the right line early, was blocked by the reproduce-first rule, and never wrote the repro
 test afterwards. Nobody edited the code a second time after a first fix failed.
 
+### Day 6: after the improvements
+
+**Original cases: 2/9 (22%) → 3/9 (33%). Held-out: 0/3.** pass@1, pinned to Groq
+`openai/gpt-oss-120b` with no fallback, step limit 25, exploration limit 6. Run between 2026-11-14 and
+2026-11-27 because of free-tier quotas. Full report: [`evals/comparison.md`](evals/comparison.md).
+
+| case | difficulty | baseline | Day 6 | change | steps | tokens |
+|---|---|---|---|---|---|---|
+| inflect-242 | easy | no source change | ✅ resolved | newly resolved | 25 → 15 | 74k → 37k |
+| validators-373 | medium | step limit | ✅ resolved | newly resolved* | 25 → 25 | 109k → 90k |
+| cachetools-423 | medium | ✅ resolved | ✅ resolved | still resolved | 13 → 10 | 41k → 32k |
+| more-itertools-1304 | medium | ✅ resolved | no source change | **regressed** | 16 → 25 | 48k → 78k |
+| cachetools-405 | easy | fix breaks existing tests | fix breaks existing tests | – | 25 → 25 | 110k → 115k |
+| tabulate-267 | easy | no source change | no source change | – | 25 → 25 | 80k → 69k |
+| semver-484 | medium | no source change | no source change | – | 25 → 25 | 97k → 75k |
+| boltons-393 | hard | no source change | no source change | – | 25 → 25 | 91k → 82k |
+| parse-220 | hard | step limit | no source change | – | 25 → 25 | 100k → 103k |
+
+\* In the baseline, validators-373 was finished by the fallback model (Nemotron) for its last 11 steps,
+so that row is not a strict same-model comparison.
+
+Held-out cases (added and validated before any Day 6 run, never used while tuning): humanize-333
+(easy), emoji-117 (medium, borderline), tenacity-478 (hard): all **no source change**.
+
+**What changed, from the trajectories.**
+
+- **The reproduce-first help worked.** In inflect-242 the agent was blocked, read the test skeleton,
+  wrote the repro test right away and solved the case in 15 steps (the baseline never recovered).
+- **The exploration limit backfired on this model.** It asks the agent to state a hypothesis in its
+  reply, but gpt-oss-120b never writes reply text, only tool calls, so every refusal was a dead end
+  that cost a step (9 refusals in a row in tabulate-267). In more-itertools-1304 the agent's correct
+  fix was blocked at step 6 by the reproduce-first rule and, after those wasted steps, never re-applied:
+  that is the regression.
+- **The second-attempt note fired but rarely changed behaviour:** the model investigated further
+  instead of making a different edit (cachetools-405).
+- The most common failure is now clear: the agent **reproduces the bug correctly and then never
+  edits the source** (5 of 7 failures, all 3 held-out).
+
+**Honest verdict:** one case better on the original set (one gain each in inflect and validators,
+one regression), which is within noise for 9 cases run once; no held-out case solved. The value of
+Day 6 is in the evidence of *why*: next fixes are to take the hypothesis and revised theory as tool
+**arguments** (which this model does fill in) instead of reply text, and to hold a blocked edit and
+offer it back once the repro test fails.
+
 ## Known limitations
 
 - **Data contamination:** the cases are public bugs fixed before the models' training cutoff, so the
   models may have seen the issues or the fixes. Results on these cases may be better than on
   genuinely new bugs.
-- **Free-tier quotas** limit an eval to a few cases per day; a full run takes several days.
-- **pass@1 on a small set:** each case runs once, so a single result can be luck either way.
+- **Free-tier quotas** limit an eval to about 3 cases per day on Groq (200k tokens per rolling 24 hours,
+  and a failing case uses 70–115k); the Day 6 eval took about two weeks of daily resumes. Groq is the only
+  free, card-free host of `openai/gpt-oss-120b` we found, so pinning the model also pins the capacity.
+- **pass@1 on a small set:** each case runs once, so a single result can be luck either way; one case is
+  11 points of resolve rate on the original 9.
+- **The baseline used a fallback model in two cases** (parse-220, validators-373), so those two
+  comparisons are not strictly same-model.
+- **Guardrails depend on the model's style.** The exploration limit and the revised-theory rule expect
+  reply text, which `gpt-oss-120b` does not produce; they hurt more than they helped on this model.
+- **Held-out set is small** (3 cases), and `emoji-117` is borderline (its hidden test also checks
+  `emoji_count()`, which the issue doesn't mention).
 
 ## Layout
 
@@ -234,6 +319,7 @@ autopilot/
   github_client.py  # fetch an issue; commit the fix + open/update the PR (token-safe)
   replay.py      # --from-run: check a saved run still matches before opening its PR
   eval.py        # eval harness: run every case, categorise failures, write evals/<name>/
+  compare.py     # before/after comparison of two evals -> evals/comparison.md
   cli.py         # python -m autopilot.cli fix ... | eval ...
 cases/               # real bug cases with hidden upstream tests
 evals/<name>/        # eval results: results.json, results.csv, summary.md
@@ -250,5 +336,5 @@ tests/               # offline unit tests (fake sandbox + fake LLM, no API calls
 - [x] Day 3: real bugs + prompt tuning
 - [x] Day 4: verifier + open PR
 - [x] Day 5: eval set of 8–10 bugs
-- [ ] Day 6: fix failure patterns + results table
+- [x] Day 6: fix failure patterns + results table
 - [ ] Day 7: README polish + demo video
