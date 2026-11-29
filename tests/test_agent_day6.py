@@ -165,6 +165,26 @@ def test_finish_runs_the_suite_and_accepts_when_green() -> None:
     assert res.status == "finished" and not res.gave_up and "pytest" in sb.commands
 
 
+# ---- Day 7: cancel at a step boundary ------------------------------------------------------------------------
+
+def test_should_stop_cancels_between_steps() -> None:
+    calls = {"n": 0}
+    llm = FakeLLM([tool_msg("list_files", "{}", f"c{i}") for i in range(10)])
+
+    def stop() -> bool:
+        calls["n"] += 1
+        return calls["n"] > 3  # allow 3 LLM calls, then stop before the 4th
+
+    res = Agent(llm, should_stop=stop).run("# Bug", FakeSandbox())
+    assert res.status == "cancelled" and res.summary == "Cancelled by user." and res.steps == 3
+    assert len(llm.sent) == 3
+
+
+def test_no_should_stop_keeps_cli_behaviour() -> None:
+    res = Agent(FakeLLM([tool_msg("list_files", "{}")]), max_steps=2).run("# Bug", FakeSandbox())
+    assert res.status == "step_limit"
+
+
 # ---- 5. finish is structured --------------------------------------------------------------------------------
 
 def test_structured_finish_is_recorded() -> None:

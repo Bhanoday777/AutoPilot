@@ -27,10 +27,10 @@ from autopilot.github_client import (
     parse_issue_url,
 )
 from autopilot.llm import LLM
-from autopilot.replay import ReplayError, check_saved_run, load_saved_run
+from autopilot.pr_flow import PRFlowError, changed_files, prepare_pr_from_run
 from autopilot.sandbox import Sandbox, SandboxError
 from autopilot.trajectory import Trajectory
-from autopilot.verifier import DEFAULT_MAX_DIFF_LINES, VerificationReport, is_ignored_path, parse_diff, verify
+from autopilot.verifier import DEFAULT_MAX_DIFF_LINES, VerificationReport, verify
 
 console = Console()
 
@@ -77,7 +77,6 @@ def token_table(breakdown: dict[str, int], prompt_total: int) -> Table:
 STATUS_STYLE = {"pass": ("✓ pass", "green"), "fail": ("✗ fail", "red"),
                 "warn": ("! warn", "yellow"), "skip": ("– skip", "dim")}
 VERDICT_STYLE = {"verified": "bold green", "unverified": "bold yellow", "rejected": "bold red"}
-REPLAY_DIFF = ".autopilot_replay.diff"
 
 
 def verification_table(report: VerificationReport) -> Table:
@@ -91,18 +90,6 @@ def verification_table(report: VerificationReport) -> Table:
         label, style = STATUS_STYLE[check.status]
         table.add_row(check.name, Text(label, style=style), check.reason)
     return table
-
-
-def _changed_files(sb: Sandbox) -> tuple[dict[str, str | None], dict[str, tuple[str, int, int]]]:
-    """The agent's changes: path -> new content (None = deleted), and path -> (status, +lines, -lines)."""
-    contents: dict[str, str | None] = {}
-    stats: dict[str, tuple[str, int, int]] = {}
-    for change in parse_diff(sb.diff().output):
-        if is_ignored_path(change.path):
-            continue
-        contents[change.path] = None if change.status == "deleted" else sb.read_text(change.path)
-        stats[change.path] = (change.status, len(change.added), change.removed)
-    return contents, stats
 
 
 IssueSource = tuple[str, str, BugCase | None, Issue | None, IssueRef | None]
@@ -144,42 +131,16 @@ def _load_issue(args: argparse.Namespace) -> IssueSource | int:
 def cmd_from_run(args: argparse.Namespace) -> int:
     """Open a PR from a saved, reviewed run: replay its diff, re-verify, no LLM calls at all."""
     try:
-        ref = parse_issue_url(args.issue_url)
-        check_owner_allowed(ref.owner, parse_allowed_owners(os.getenv("PR_ALLOWED_OWNERS")))
-        saved = load_saved_run(args.from_run)
-        client = GitHubClient(os.getenv("GITHUB_TOKEN", ""))
-        issue = client.fetch_issue(ref)
-        head_sha = client.branch_head(ref, issue.default_branch)
-        check_saved_run(saved, ref, head_sha)
-    except (GitHubError, ReplayError) as exc:
-        console.print(f"[red]Refusing --from-run: {exc}[/]")
-        return 2
-    if issue.private:
-        console.print("[red]Private repositories are not supported.[/]")
-        return 2
-    base_sha = str(saved.base_sha)
-    console.print(f"Run [bold]{saved.path}[/] matches {issue.html_url} and {issue.default_branch} @ {base_sha[:10]}.")
-    try:
-        with Sandbox() as sb:
-            console.print(f"Cloning {issue.clone_url} at {base_sha[:10]} and replaying the saved diff…")
-            res = sb.clone(issue.clone_url, base_sha)
-            if not res.ok or sb.exec("git rev-parse HEAD").output.strip() != base_sha:
-                console.print(Panel(Text(res.output), title="[red]Could not check out the run's base commit"))
-                return 1
-            sb.install()
-            sb.write_file(REPLAY_DIFF, saved.diff)
-            applied = sb.exec(f"git apply --whitespace=nowarn {REPLAY_DIFF} && rm -f {REPLAY_DIFF}")
-            if not applied.ok:
-                console.print(Panel(Text(applied.output), title="[red]The saved diff no longer applies"))
-                return 1
-            contents, file_stats = _changed_files(sb)
-            console.rule("[bold]Verifier (replayed diff)")
-            report = verify(sb, max_diff_lines=args.max_diff_lines)
-    except SandboxError as exc:
-        console.print(f"[red]{exc}[/]")
-        return 1
-    console.print(verification_table(report))
-    return _pull_request(args, issue, ref, saved.result, report, base_sha, contents, file_stats)
+        prepared = prepare_pr_from_run(Path(args.from_run), args.issue_url, args.max_diff_lines,
+                                       log=lambda m: console.print(m))
+    except PRFlowError as exc:
+        message = str(exc).removeprefix("Refusing --from-run: ")
+        console.print(f"[red]Refusing --from-run: {message}[/]")
+        return 1 if exc.code in ("replay_failed", "sandbox_error") else 2
+    console.rule("[bold]Verifier (replayed diff)")
+    console.print(verification_table(prepared.report))
+    return _pull_request(args, prepared.issue, prepared.ref, prepared.result, prepared.report, prepared.base_sha,
+                         prepared.contents, prepared.file_stats)
 
 
 def cmd_fix(args: argparse.Namespace) -> int:
@@ -245,7 +206,7 @@ def cmd_fix(args: argparse.Namespace) -> int:
                           explore_limit=args.explore_limit)
             result = agent.run(issue_text, sb)
 
-            contents, file_stats = _changed_files(sb)  # before verifying: hidden tests overwrite files
+            contents, file_stats = changed_files(sb)  # before verifying: hidden tests overwrite files
             console.rule("[bold]Verifier")
             report = verify(sb, hidden=hidden or None, max_diff_lines=args.max_diff_lines)
     except SandboxError as exc:
@@ -360,6 +321,71 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    """Start the local API (FastAPI + worker) on 127.0.0.1 by default."""
+    if args.host not in LOCAL_HOSTS and not args.unsafe_public:
+        console.print(f"[red]Refusing to listen on {args.host}: this server runs code and opens PRs. "
+                      "Use the default 127.0.0.1, or pass --unsafe-public if you really mean it.[/]")
+        return 2
+    if args.host not in LOCAL_HOSTS:
+        console.print(f"[bold yellow]WARNING: listening on {args.host}. Anyone who can reach this port and has "
+                      "the API token can run code on this machine.[/]")
+    import uvicorn
+
+    from autopilot.server.app import create_app
+    from autopilot.server.db import make_engine
+    from autopilot.server.history import import_history
+    from autopilot.server.security import ensure_token
+    from autopilot.server.settings import Settings
+    from autopilot.server.worker import Worker
+
+    token = ensure_token(PROJECT_ROOT / ".env", os.environ)
+    settings = Settings.from_env(token)
+    db = PROJECT_ROOT / "data" / "autopilot.db"
+    db.parent.mkdir(parents=True, exist_ok=True)
+    engine = make_engine(f"sqlite:///{db}")
+    worker = Worker(engine)
+    recovered = worker.recover()  # before importing: interrupted API runs keep their own folders
+    stats = import_history(engine, PROJECT_ROOT)
+    console.print(f"Indexed {stats.runs} runs and {stats.evals} evals"
+                  + (f"; marked {recovered} interrupted run(s) failed" if recovered else "") + ".")
+    console.print(f"API on http://{args.host}:{args.port}  (docs: /docs). POSTs need the bearer token "
+                  "AUTOPILOT_API_TOKEN from .env.")
+    uvicorn.run(create_app(engine, worker, settings), host=args.host, port=args.port, log_level="info")
+    return 0
+
+
+def cmd_export_demo(args: argparse.Namespace) -> int:
+    """Write the read-only demo snapshot for the frontend's GitHub Pages build."""
+    from autopilot.server.db import make_engine
+    from autopilot.server.demo import export_demo, load_featured
+    from autopilot.server.history import import_history
+
+    db = PROJECT_ROOT / "data" / "autopilot.db"
+    db.parent.mkdir(parents=True, exist_ok=True)
+    engine = make_engine(f"sqlite:///{db}")
+    import_history(engine, PROJECT_ROOT)
+    written = export_demo(engine, Path(args.out), load_featured(Path(args.featured)))
+    console.print(f"Wrote {len(written)} files to {args.out}.")
+    return 0
+
+
+def cmd_import_history(args: argparse.Namespace) -> int:
+    """Index runs/ and evals/ into SQLite; safe to run any number of times."""
+    from autopilot.server.db import make_engine
+    from autopilot.server.history import import_history
+
+    db = Path(args.db)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    stats = import_history(make_engine(f"sqlite:///{db}"), PROJECT_ROOT)
+    console.print(f"Imported {stats.runs} runs ({stats.steps} steps) and {stats.evals} evals"
+                  f"{f'; skipped {stats.skipped} incomplete run folders' if stats.skipped else ''}.")
+    return 0
+
+
 def _agent_options(parser: argparse.ArgumentParser) -> None:
     """Options shared by fix and eval."""
     parser.add_argument("--provider", choices=sorted(PROVIDERS),
@@ -405,7 +431,23 @@ def main(argv: list[str] | None = None) -> int:
     cmp.add_argument("after", help="the later eval folder (e.g. evals/day6)")
     cmp.add_argument("--out", default=str(PROJECT_ROOT / "evals" / "comparison.md"),
                      help="where to write the report (default: evals/comparison.md)")
+    imp = sub.add_parser("import-history", help="index runs/ and evals/ into the SQLite database (idempotent)")
+    imp.add_argument("--db", default=str(PROJECT_ROOT / "data" / "autopilot.db"), help="database file")
+    srv = sub.add_parser("serve", help="start the local API on 127.0.0.1 (docs at /docs)")
+    srv.add_argument("--host", default="127.0.0.1", help="interface to bind (default 127.0.0.1)")
+    srv.add_argument("--port", type=int, default=8000, help="port (default 8000)")
+    srv.add_argument("--unsafe-public", action="store_true", help="allow binding to a non-local address")
+    exp = sub.add_parser("export-demo", help="write a read-only JSON snapshot for the demo frontend")
+    exp.add_argument("--out", default="web/public/demo", help="output folder (default web/public/demo)")
+    exp.add_argument("--featured", default=str(PROJECT_ROOT / "demo" / "featured.json"),
+                     help='JSON file {"runs": [run ids]} (default demo/featured.json)')
     args = parser.parse_args(argv)
+    if args.command == "serve":
+        return cmd_serve(args)
+    if args.command == "export-demo":
+        return cmd_export_demo(args)
+    if args.command == "import-history":
+        return cmd_import_history(args)
     if args.command == "fix":
         return cmd_fix(args)
     if args.command == "eval":

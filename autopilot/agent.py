@@ -347,6 +347,7 @@ class Agent:
         on_event: Callable[[StepEvent], None] | None = None,
         require_repro: bool = True,
         explore_limit: int = DEFAULT_EXPLORE_LIMIT,
+        should_stop: Callable[[], bool] | None = None,
     ) -> None:
         self.llm = llm or LLM()
         self.require_repro = require_repro
@@ -355,6 +356,7 @@ class Agent:
         self.trajectory = trajectory
         self.on_event = on_event
         self.explore_limit = explore_limit
+        self.should_stop = should_stop  # Day 7: the server's cancel button; the CLI never sets it
 
     def run(self, issue_text: str, sandbox: Any) -> AgentResult:
         """Run the agent on an issue until finish, the step limit, or an LLM failure."""
@@ -371,6 +373,9 @@ class Agent:
         nudge_step = max(3, self.max_steps // 3)  # steps allowed before a repro test exists
 
         while steps < self.max_steps:
+            if self.should_stop is not None and self.should_stop():
+                status, summary = "cancelled", "Cancelled by user."
+                break
             self._compact(messages, tool_log)
             estimate = prompt_breakdown(messages, TOOL_SCHEMAS)
             try:

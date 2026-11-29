@@ -303,6 +303,76 @@ offer it back once the repro test fails.
 - **Held-out set is small** (3 cases), and `emoji-117` is borderline (its hidden test also checks
   `emoji_count()`, which the issue doesn't mention).
 
+## Backend API (Day 7)
+
+The CLI and a local web API drive the **same core**: the API wraps the agent, verifier, PR flow and
+eval data; it doesn't change what they do.
+
+```
+ CLI (python -m autopilot.cli fix | eval | compare)        Browser / Day 8 web app
+            │                                                     │  HTTP + SSE (127.0.0.1)
+            │                                        FastAPI app (autopilot/server/app.py)
+            │                                   routes: runs · events (SSE) · pr · cases · evals
+            │                                        │ enqueue / cancel      │ read
+            │                                   Worker thread ──── SQLite index (data/autopilot.db)
+            │                                   (one job at a time)   Run · Step · RunEvent · Eval
+            ▼                                        ▼                       ▲
+   ┌──────────────────── core engine (unchanged behaviour) ─────────────────┐│ import-history
+   │ pipeline / cli fix → Agent ↔ LLM (free providers) → tools → Sandbox    ││
+   │ verifier → runs/<id>/ (trajectory.json, result.json, final.diff, ...)  ├┘
+   │ pr_flow (--from-run: replay + re-verify + publish) → GitHub REST API   │
+   └──────────────────────────────── Docker sandbox ────────────────────────┘
+```
+
+- **The database is an index, not the record.** `runs/<id>/` files are written exactly as before;
+  `python -m autopilot.cli import-history` (also run on every `serve`) indexes them, safely and repeatably.
+- **One job at a time.** Jobs queue in SQLite in order; a job left `running` when the server stopped
+  is marked `failed` ("server restarted while running") on the next start; queued jobs survive.
+- **Live steps.** Every agent step is saved as a Step and a RunEvent; the SSE stream replays events
+  after `Last-Event-ID` and then follows new ones, so a reconnect never misses or repeats a step.
+
+### Start it
+
+```powershell
+python -m autopilot.cli serve              # http://127.0.0.1:8000, docs at http://127.0.0.1:8000/docs
+python -m autopilot.cli serve --port 8765
+python -m autopilot.cli export-demo --out web/public/demo   # read-only JSON snapshot (demo/featured.json)
+```
+
+### Endpoints (all under `/api`, documented at `/docs`)
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/health` | backend, Docker, providers (names + models only), DB, worker, queue |
+| POST | `/api/runs` | start a run: `{case_id}` \| `{issue_url}` \| `{local_example: "toy"}`, optional `provider`, `max_steps` (1–50) |
+| GET | `/api/runs` | list, newest first; `status`, `verdict`, `source`, `limit` (≤100), `offset` |
+| GET | `/api/runs/{id}` · `/steps` · `/diff` · `/verification` | one run, its steps, final diff, verifier report |
+| GET | `/api/runs/{id}/events` | SSE: `status` and `step` events, then `end`; resume with `Last-Event-ID` |
+| POST | `/api/runs/{id}/cancel` | queued → cancelled now; running → stops at the next step |
+| POST | `/api/runs/{id}/pr` | dry run (PR title, branch, body); `{"open": true}` replays, re-verifies and opens it |
+| GET | `/api/cases` · `/api/cases/{id}` | bug cases with past results (never hidden tests or commits) |
+| GET | `/api/evals` · `/api/evals/{name}` · `/api/evals/compare?a=&b=` | eval results and before/after |
+
+Errors always look like `{"error": {"code": "...", "message": "..."}}` with the matching HTTP status.
+
+### Security model
+
+This server can run code and open pull requests, so:
+
+- **Local only by default:** it binds to `127.0.0.1`; any other address is refused unless you pass
+  `--unsafe-public`, which prints a warning.
+- **Token for every POST:** `Authorization: Bearer <AUTOPILOT_API_TOKEN>`. The token is generated into
+  `.env` on the first `serve` and never printed or logged. Read-only GETs are open on localhost.
+- **CORS** allows only `http://localhost:5173` (the Day 8 dev server); set `AUTOPILOT_CORS_ORIGINS`
+  (comma-separated) to change it.
+- **Allowlist:** issue URLs are accepted (for reading and for PRs) only for owners in `PR_ALLOWED_OWNERS`.
+  Opening a PR is a separate action, only for a finished, `verified` issue run, and it goes through the
+  same replay-and-re-verify chain as `--from-run`.
+- **No leaks:** every response, stream event and demo-export file goes through redaction: API keys, the
+  GitHub token, provider account ids and absolute local paths (shown repo-relative) are removed; tests
+  fail if any of them appear.
+- **Limits:** request bodies over 64 KB are rejected (413); every field is validated.
+
 ## Layout
 
 ```
@@ -320,7 +390,11 @@ autopilot/
   replay.py      # --from-run: check a saved run still matches before opening its PR
   eval.py        # eval harness: run every case, categorise failures, write evals/<name>/
   compare.py     # before/after comparison of two evals -> evals/comparison.md
-  cli.py         # python -m autopilot.cli fix ... | eval ...
+  pr_flow.py     # --from-run safety chain (replay, re-verify, publish), shared by CLI and API
+  cli.py         # python -m autopilot.cli fix | eval | compare | serve | import-history | export-demo
+  server/        # Day 7 API: app, routes, worker, pipeline, SSE, SQLite models, security, demo export
+data/                # SQLite index (gitignored)
+demo/featured.json   # runs included in the demo export
 cases/               # real bug cases with hidden upstream tests
 evals/<name>/        # eval results: results.json, results.csv, summary.md
 docker/Dockerfile.sandbox
@@ -337,4 +411,5 @@ tests/               # offline unit tests (fake sandbox + fake LLM, no API calls
 - [x] Day 4: verifier + open PR
 - [x] Day 5: eval set of 8–10 bugs
 - [x] Day 6: fix failure patterns + results table
-- [ ] Day 7: README polish + demo video
+- [x] Day 7: backend API, job queue, live streaming, demo export
+- [ ] Day 8: web app (live runs, replay, evals, demo mode)

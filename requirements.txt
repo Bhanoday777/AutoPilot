@@ -5,3 +5,7 @@ python-dotenv>=1.0
 rich>=13.7
 PyGithub>=2.3
 pytest>=8.0         # unit tests for Autopilot itself
+fastapi>=0.110      # Day 7 backend API (MIT)
+uvicorn>=0.29       # ASGI server for the API (BSD)
+sqlmodel>=0.0.16    # SQLite models for the run/eval index (MIT)
+httpx>=0.27         # FastAPI TestClient in the API tests (BSD)

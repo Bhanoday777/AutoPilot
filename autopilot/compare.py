@@ -104,6 +104,42 @@ def compare_markdown(before: EvalResults, after: EvalResults) -> str:
     return "\n".join(lines) + "\n"
 
 
+_CHANGE_CODES = {"✅ newly resolved": "newly_resolved", "❌ regressed": "regressed",
+                 "= still resolved": "still_resolved", "= still unresolved": "still_unresolved",
+                 "– excluded": "excluded", "not run yet": "not_run"}
+
+
+def _row(r: CaseResult) -> dict[str, object]:
+    return {"category": r.category, "verdict": r.verdict, "steps": r.steps, "tokens": r.tokens,
+            "seconds": r.seconds, "difficulty": r.difficulty}
+
+
+def compare_data(before: EvalResults, after: EvalResults) -> dict[str, object]:
+    """The same comparison as compare_markdown, as plain data (for the API)."""
+    original = list(before.cases)
+    held_out = [cid for cid in after.cases if cid not in before.cases]
+    won_b, n_b = _rate(list(before.cases.values()))
+    won_a, n_a = _rate([after.cases[c] for c in original if c in after.cases])
+    won_h, n_h = _rate([after.cases[c] for c in held_out])
+    cases = [{"case_id": cid, "difficulty": before.cases[cid].difficulty,
+              "change": _CHANGE_CODES[_change(before.cases[cid], after.cases.get(cid))],
+              "a": _row(before.cases[cid]), "b": _row(after.cases[cid]) if cid in after.cases else None}
+             for cid in original]
+    categories = [{"category": cat, "a": sum(r.category == cat for r in before.cases.values()),
+                   "b": sum(after.cases[c].category == cat for c in original if c in after.cases)}
+                  for cat in CATEGORIES]
+    notes = [f"Small sample: with {n_b} original cases, one case is {round(100 / n_b) if n_b else 0} points of "
+             "resolve rate, and each case ran once (pass@1); changes of one or two cases may be noise."]
+    mixed = [cid for cid, r in before.cases.items() if len(r.providers) > 1]
+    if mixed:
+        notes.append(f"Mixed providers in {before.meta.name} (a fallback model finished these): {', '.join(mixed)}.")
+    return {"a": before.meta.name, "b": after.meta.name,
+            "original": {"a_resolved": won_b, "a_scored": n_b, "b_resolved": won_a, "b_scored": n_a},
+            "held_out": {"resolved": won_h, "scored": n_h}, "cases": cases,
+            "held_out_cases": [{"case_id": cid, **_row(after.cases[cid])} for cid in held_out],
+            "categories": [c for c in categories if c["a"] or c["b"]], "notes": notes}
+
+
 def write_comparison(before_dir: Path, after_dir: Path, out: Path) -> Path:
     """Load two eval folders and write the comparison markdown."""
     out.write_text(compare_markdown(load_results(before_dir), load_results(after_dir)), encoding="utf-8")
