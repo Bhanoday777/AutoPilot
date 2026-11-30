@@ -11,6 +11,7 @@ import json
 import logging
 import secrets
 import threading
+import time
 from datetime import datetime
 from typing import Any, Callable
 
@@ -23,6 +24,8 @@ from autopilot.server.db import TERMINAL_STATUSES, Run, RunEvent, Step, session,
 from autopilot.server.history import STEP_RESULT_LIMIT
 from autopilot.server.pipeline import JobOutcome, JobSpec, run_job
 from autopilot.server.redact import redact, redact_obj
+from autopilot.server.settings import run_timeout_seconds
+from autopilot.server.usage import waiting_reason
 
 Runner = Callable[..., JobOutcome]
 RESTART_REASON = "server restarted while running"
@@ -37,25 +40,29 @@ def new_run_id() -> str:
 def status_payload(run: Run) -> dict[str, Any]:
     """What a `status` event carries (also the shape the frontend polls)."""
     return {"status": run.status, "verdict": run.verdict, "steps": run.steps, "error": run.error,
-            "cancel_requested": run.cancel_requested}
+            "cancel_requested": run.cancel_requested, "waiting": run.waiting, "attempt": run.attempt,
+            "attempts": run.attempts}
 
 
 def step_payload(step: Step) -> dict[str, Any]:
     """What a `step` event carries (same fields as GET /api/runs/{id}/steps items)."""
     return {"number": step.number, "timestamp": step.timestamp.isoformat(), "provider": step.provider,
             "text": step.text, "tool": step.tool, "args": json.loads(step.args or "{}"), "result": step.result,
-            "ok": step.ok}
+            "ok": step.ok, "attempt": step.attempt}
 
 
 class Worker:
     """Runs queued jobs one at a time in a daemon thread."""
 
-    def __init__(self, engine: Engine, runner: Runner = run_job, poll_interval: float = 0.5) -> None:
+    def __init__(self, engine: Engine, runner: Runner = run_job, poll_interval: float = 0.5,
+                 run_timeout: float | None = None) -> None:
         self.engine = engine
         self.runner = runner
         self.poll_interval = poll_interval
+        self.run_timeout = run_timeout_seconds() if run_timeout is None else run_timeout  # 0 = no limit
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._attempt: dict[str, int] = {}  # run id -> the try in progress
 
     # ---- lifecycle ------------------------------------------------------------------------
 
@@ -96,7 +103,7 @@ class Worker:
 
     def enqueue(self, spec: JobSpec) -> str:
         run = Run(id=new_run_id(), source_type=spec.source_type, source=spec.source, status="queued",
-                  provider=spec.provider, max_steps=spec.max_steps)
+                  provider=spec.provider, max_steps=spec.max_steps, attempts=spec.attempts)
         with session(self.engine) as s:
             s.add(run)
             s.flush()
@@ -121,24 +128,52 @@ class Worker:
             s.commit()
             return run
 
+    def _next_startable(self, s: Any) -> Run | None:
+        """The oldest queued run that can start now. Runs pinned to a provider whose daily budget is
+        used up stay queued, with the reason in `waiting`, and start by themselves later."""
+        for run in s.exec(select(Run).where(Run.status == "queued").order_by(Run.queued_at, Run.id)).all():
+            reason = waiting_reason(self.engine, run.provider)
+            if reason is None:
+                return run
+            if run.waiting != reason:
+                run.waiting = reason
+                s.add(run)
+                self._emit(s, run.id, "status", status_payload(run))
+                s.commit()
+        return None
+
     def run_once(self) -> bool:
-        """Run the oldest queued job, if any. Returns whether a job ran."""
+        """Run the oldest startable queued job, if any. Returns whether a job ran."""
         with session(self.engine) as s:
-            run = s.exec(select(Run).where(Run.status == "queued").order_by(Run.queued_at, Run.id)).first()
+            run = self._next_startable(s)
             if run is None:
                 return False
-            run.status, run.started_at = "running", utcnow()
+            run.status, run.started_at, run.waiting = "running", utcnow(), None
             s.add(run)
             self._emit(s, run.id, "status", status_payload(run))
             s.commit()
-            spec = JobSpec(run.source_type, run.source, run.provider, run.max_steps)
+            spec = JobSpec(run.source_type, run.source, run.provider, run.max_steps, run.attempts or 1)
             run_id = run.id
+        deadline = time.monotonic() + self.run_timeout if self.run_timeout else None
+        timed_out = {"hit": False}
+
+        def should_stop() -> bool:
+            if deadline is not None and time.monotonic() > deadline:
+                timed_out["hit"] = True
+                return True
+            return self._cancel_requested(run_id)
+
         try:
-            outcome = self.runner(spec, on_event=lambda ev: self._save_step(run_id, ev),
-                                  should_stop=lambda: self._cancel_requested(run_id), on_sandbox=lambda sb: None,
-                                  on_run_dir=lambda d: self._set_run_dir(run_id, d))
+            outcome = self.runner(spec, on_event=lambda ev: self._save_step(run_id, ev), should_stop=should_stop,
+                                  on_sandbox=lambda sb: None, on_run_dir=lambda d: self._set_run_dir(run_id, d),
+                                  on_title=lambda t: self._set_title(run_id, t),
+                                  on_attempt=lambda n: self._set_attempt(run_id, n))
         except Exception as exc:  # noqa: BLE001 - a crashing job must never kill the worker
             outcome = JobOutcome("failed", None, "", error=redact(f"{type(exc).__name__}: {exc}"))
+        if timed_out["hit"] and outcome.status == "cancelled":
+            minutes = round(self.run_timeout / 60)
+            outcome = JobOutcome("failed", outcome.verdict, outcome.run_dir, outcome.result,
+                                 error=f"Stopped after the {minutes}-minute time limit (AUTOPILOT_RUN_TIMEOUT_MINUTES).")
         try:
             self._finish(run_id, outcome)
         except Exception as exc:  # noqa: BLE001 - never leave a run stuck in "running"
@@ -161,6 +196,26 @@ class Worker:
                 s.add(run)
                 s.commit()
 
+    def _set_attempt(self, run_id: str, attempt: int) -> None:
+        self._attempt[run_id] = attempt
+        if attempt == 1:
+            return
+        with session(self.engine) as s:
+            run = s.get(Run, run_id)
+            if run is not None:
+                run.attempt = attempt
+                s.add(run)
+                self._emit(s, run.id, "status", status_payload(run))
+                s.commit()
+
+    def _set_title(self, run_id: str, title: str) -> None:
+        with session(self.engine) as s:
+            run = s.get(Run, run_id)
+            if run is not None and title:
+                run.title = title[:300]
+                s.add(run)
+                s.commit()
+
     def _cancel_requested(self, run_id: str) -> bool:
         with session(self.engine) as s:
             run = s.get(Run, run_id)
@@ -169,7 +224,7 @@ class Worker:
     def _save_step(self, run_id: str, ev: StepEvent) -> None:
         step = Step(run_id=run_id, number=ev.step, provider=ev.provider, text=redact(ev.text or ""), tool=ev.tool,
                     args=json.dumps(redact_obj(ev.args or {})), result=redact(ev.result or "")[:STEP_RESULT_LIMIT],
-                    ok=ev.ok)
+                    ok=ev.ok, attempt=self._attempt.get(run_id, 1))
         with session(self.engine) as s:
             s.add(step)
             run = s.get(Run, run_id)
@@ -200,6 +255,8 @@ class Worker:
             run.llm_calls = int(usage.get("calls") or run.llm_calls)
             run.prompt_tokens = int(usage.get("prompt_tokens") or run.prompt_tokens)
             run.completion_tokens = int(usage.get("completion_tokens") or run.completion_tokens)
+            run.attempt = int(outcome.result.get("chosen_attempt") or self._attempt.get(run_id, run.attempt) or 1)
+            self._attempt.pop(run_id, None)
             s.add(run)
             self._emit(s, run.id, "status", status_payload(run))
             s.commit()

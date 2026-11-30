@@ -15,7 +15,11 @@ export type Case = Schemas["CaseOut"];
 export type EvalSummary = Schemas["EvalSummaryOut"];
 export type Eval = Schemas["EvalOut"];
 export type Compare = Schemas["CompareOut"];
-export type CreateRun = Schemas["CreateRun"];
+/** The request body; fields with server defaults (max_steps 25, attempts 1) may be left out. */
+export type CreateRun = Omit<Schemas["CreateRun"], "max_steps" | "attempts"> &
+  Partial<Pick<Schemas["CreateRun"], "max_steps" | "attempts">>;
+export type Usage = Schemas["UsageOut"];
+export type Watch = Schemas["WatchOut"];
 export type Provider = NonNullable<CreateRun["provider"]>;
 
 export type Verdict = "verified" | "unverified" | "rejected";
@@ -74,6 +78,9 @@ export interface StatusPayload {
   steps: number;
   error: string | null;
   cancel_requested: boolean;
+  waiting?: string | null;
+  attempt?: number;
+  attempts?: number;
 }
 
 export interface EndPayload {

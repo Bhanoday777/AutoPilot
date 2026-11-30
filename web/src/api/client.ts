@@ -1,7 +1,7 @@
 import { DEMO, DemoReadOnlyError, getApiUrl, getToken } from "../config";
 import { sanitize } from "../lib/sanitize";
 import type {
-  Case, Compare, CreateRun, Diff, Eval, EvalSummary, Health, PullRequest, Run, RunList, Step, Verification,
+  Case, Compare, CreateRun, Diff, Eval, EvalSummary, Health, PullRequest, Run, RunList, Step, Usage, Verification, Watch,
 } from "./types";
 
 export class ApiError extends Error {
@@ -124,6 +124,8 @@ const enc = encodeURIComponent;
 
 export const api = {
   health: () => getJson<Health>("/api/health"),
+  usage: () => getJson<Usage>("/api/usage"),
+  watch: () => getJson<Watch>("/api/watch"),
   runs: (f: RunFilters = {}) => getJson<RunList>(`/api/runs${query(f)}`),
   run: (id: string) => getJson<Run>(`/api/runs/${enc(id)}`),
   steps: (id: string) => getJson<Step[]>(`/api/runs/${enc(id)}/steps`),

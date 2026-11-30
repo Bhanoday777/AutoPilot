@@ -59,6 +59,17 @@ def _source(meta: dict[str, Any]) -> tuple[str, str]:
     return "local", redact(str(meta.get("source") or issue or "local"))
 
 
+def _title(meta: dict[str, Any], source_type: str, source: str, root: Path) -> str | None:
+    """The run's title: recorded in the trajectory since Day 9; for older case runs, from case.json."""
+    if meta.get("title"):
+        return redact(str(meta["title"]))[:300]
+    if source_type == "case":
+        case = _read_json(root / "cases" / source / "case.json") or {}
+        if case.get("issue_title"):
+            return redact(str(case["issue_title"]))[:300]
+    return None
+
+
 def _import_run(s: Any, run_dir: Path, root: Path) -> int | None:
     traj = _read_json(run_dir / "trajectory.json")
     if traj is None:
@@ -79,7 +90,7 @@ def _import_run(s: Any, run_dir: Path, root: Path) -> int | None:
         queued_at=started or datetime.fromtimestamp(run_dir.stat().st_mtime).astimezone(), started_at=started,
         finished_at=_time(steps[-1].get("timestamp")) if steps else None,
         error=None if result else "no result recorded (the run did not finish)",
-        run_dir=run_dir.relative_to(root).as_posix(),
+        run_dir=run_dir.relative_to(root).as_posix(), title=_title(meta, source_type, source, root),
     )
     s.merge(run)
     s.exec(delete(Step).where(Step.run_id == run.id))

@@ -5,6 +5,7 @@ import type { CaseResult } from "../api/types";
 import { RunLink } from "../components/RunLink";
 import { Empty, ErrorState, Skeleton } from "../components/States";
 import { VerdictBadge } from "../components/VerdictBadge";
+import { Markdown } from "../components/Markdown";
 import { DEMO } from "../config";
 import { humanize, num, shortRepo } from "../lib/format";
 import { sanitize } from "../lib/sanitize";
@@ -108,7 +109,7 @@ export function CaseDetail() {
         </section>
         <section aria-labelledby="issue-heading">
           <h2 id="issue-heading">The issue, as the agent sees it</h2>
-          <pre className="issue-body">{sanitize(c.issue_body)}</pre>
+          <div className="issue-body"><Markdown source={c.issue_body} /></div>
         </section>
       </div>
     </div>

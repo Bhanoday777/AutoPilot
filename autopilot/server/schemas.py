@@ -34,6 +34,7 @@ class CreateRun(BaseModel):
     local_example: Literal["toy"] | None = None
     provider: ProviderName | None = None  # pin one provider, no fallback
     max_steps: int = Field(default=25, ge=1, le=50)
+    attempts: int = Field(default=1, ge=1, le=3)  # independent tries; the verifier picks the fix to keep
 
     @model_validator(mode="after")
     def _exactly_one_source(self) -> "CreateRun":
@@ -70,6 +71,10 @@ class RunOut(BaseModel):
     run_dir: str | None
     pr_url: str | None
     cancel_requested: bool
+    title: str | None = None
+    waiting: str | None = None
+    attempts: int = 1
+    attempt: int = 1
 
     @classmethod
     def of(cls, run: Run) -> "RunOut":
@@ -98,6 +103,7 @@ class StepOut(BaseModel):
     args: dict[str, Any]
     result: str
     ok: bool
+    attempt: int = 1
 
     @classmethod
     def of(cls, step: Step) -> "StepOut":
@@ -105,7 +111,7 @@ class StepOut(BaseModel):
 
         return cls(number=step.number, timestamp=_aware(step.timestamp) or datetime.now(timezone.utc),
                    provider=step.provider, text=step.text, tool=step.tool, args=json.loads(step.args or "{}"),
-                   result=step.result, ok=step.ok)
+                   result=step.result, ok=step.ok, attempt=step.attempt or 1)
 
 
 class DiffOut(BaseModel):
@@ -127,6 +133,46 @@ class VerificationOut(BaseModel):
 class ProviderOut(BaseModel):
     name: str
     model: str
+
+
+class ProviderUsageOut(BaseModel):
+    name: str
+    tokens_24h: int
+    daily_budget: int | None
+    remaining: int | None
+
+
+class UsageOut(BaseModel):
+    window_hours: int
+    providers: list[ProviderUsageOut]
+
+
+class WatchedRepoOut(BaseModel):
+    repo: str
+    auto_pr: bool
+    error: str | None
+
+
+class WatchedIssueOut(BaseModel):
+    repo: str
+    number: int
+    title: str
+    issue_url: str
+    run_id: str | None
+    state: str
+    pr_url: str | None
+    detail: str | None
+    updated_at: str
+
+
+class WatchOut(BaseModel):
+    enabled: bool
+    running: bool
+    label: str
+    interval_seconds: int
+    last_poll: str | None
+    repos: list[WatchedRepoOut]
+    issues: list[WatchedIssueOut]
 
 
 class HealthOut(BaseModel):

@@ -1,0 +1,164 @@
+{
+  "meta": {
+    "name": "day11-smoke",
+    "autopilot_commit": "7d371bd-dirty",
+    "models": {
+      "groq": "openai/gpt-oss-120b"
+    },
+    "max_steps": 25,
+    "date": "2026-11-30",
+    "pause_seconds": 60.0,
+    "provider": "groq",
+    "explore_limit": 6,
+    "attempts": 2
+  },
+  "stopped_for_quota": false,
+  "cases": [
+    {
+      "case_id": "inflect-242",
+      "repo": "https://github.com/jaraco/inflect.git",
+      "difficulty": "easy",
+      "category": "resolved",
+      "verdict": "verified",
+      "stop_reason": "finished",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "pass",
+          "reason": "passes with the fix"
+        },
+        {
+          "name": "Full test suite",
+          "status": "pass",
+          "reason": "246 passed, 16 xfailed in 4.68s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "3 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "pass",
+          "reason": "185 passed, 16 xfailed in 3.49s"
+        }
+      ],
+      "steps": 18,
+      "llm_calls": 18,
+      "prompt_tokens": 44358,
+      "completion_tokens": 1529,
+      "seconds": 489.6,
+      "providers": {
+        "groq": 18
+      },
+      "run_dir": "runs/20261130-121228",
+      "autopilot_commit": "7d371bd-dirty",
+      "error": null,
+      "note": "attempt 1 of 1 kept",
+      "gave_up": false
+    },
+    {
+      "case_id": "tabulate-267",
+      "repo": "https://github.com/astanin/python-tabulate.git",
+      "difficulty": "easy",
+      "category": "resolved",
+      "verdict": "verified",
+      "stop_reason": "finished",
+      "checks": [
+        {
+          "name": "Repro fails before fix",
+          "status": "pass",
+          "reason": "fails on the original code"
+        },
+        {
+          "name": "Repro passes after fix",
+          "status": "pass",
+          "reason": "passes with the fix"
+        },
+        {
+          "name": "Full test suite",
+          "status": "pass",
+          "reason": "271 passed, 40 skipped in 3.87s"
+        },
+        {
+          "name": "Source diff non-empty",
+          "status": "pass",
+          "reason": "1 source file(s) changed"
+        },
+        {
+          "name": "Existing tests untouched",
+          "status": "pass",
+          "reason": "no existing test file modified or deleted"
+        },
+        {
+          "name": "No skipped/xfail tests",
+          "status": "pass",
+          "reason": "no skip or xfail markers added"
+        },
+        {
+          "name": "Diff size",
+          "status": "pass",
+          "reason": "2 changed source lines (limit 150)"
+        },
+        {
+          "name": "No debug leftovers",
+          "status": "pass",
+          "reason": "no print/pdb/breakpoint added"
+        },
+        {
+          "name": "No stray files",
+          "status": "pass",
+          "reason": "no new files besides the repro test"
+        },
+        {
+          "name": "Hidden upstream tests",
+          "status": "pass",
+          "reason": "24 passed, 9 skipped in 0.12s"
+        }
+      ],
+      "steps": 24,
+      "llm_calls": 49,
+      "prompt_tokens": 125566,
+      "completion_tokens": 8566,
+      "seconds": 4400.2,
+      "providers": {
+        "groq": 24
+      },
+      "run_dir": "runs/20261130-132405",
+      "autopilot_commit": "7d371bd-dirty",
+      "error": null,
+      "note": "attempt 2 of 2 kept",
+      "gave_up": false
+    }
+  ]
+}

@@ -158,7 +158,9 @@ def test_schemas_stay_small() -> None:
     from autopilot.prompts import SYSTEM_PROMPT
     from autopilot.tools import TOOL_SCHEMAS
     # Sent on every call; Groq's free tier allows 8000 tokens/minute (~4 chars per token).
-    assert len(json.dumps(TOOL_SCHEMAS)) // 4 < 600
+    # Day 11 raised this from 600 to 625 for the `reason` argument on read/search/edit (~20 tokens a call),
+    # which lets models that never write reply text state the hypothesis the guardrails ask for.
+    assert len(json.dumps(TOOL_SCHEMAS)) // 4 < 625
     assert len(SYSTEM_PROMPT) // 4 < 400
 
 

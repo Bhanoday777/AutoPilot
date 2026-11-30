@@ -109,3 +109,33 @@ describe("live mode", () => {
     expect((err as Error).message).not.toContain("someone");
   });
 });
+
+describe("sign-in link", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("stores the token from #token= and removes it from the address bar", async () => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+    window.history.replaceState(null, "", "/runs?x=1#token=AbcdefGhijklmnopQrstuvwxyz_0123456789-xyz");
+    const config = await import("../config");
+    expect(config.consumeTokenFromHash()).toBe(true);
+    expect(config.getToken()).toBe("AbcdefGhijklmnopQrstuvwxyz_0123456789-xyz");
+    expect(window.location.hash).toBe("");
+    expect(window.location.pathname + window.location.search).toBe("/runs?x=1");
+  });
+
+  it("ignores anything that doesn't look like a token, and the demo ignores it all", async () => {
+    vi.resetModules();
+    vi.unstubAllEnvs();
+    window.history.replaceState(null, "", "/#token=short");
+    const live = await import("../config");
+    expect(live.consumeTokenFromHash()).toBe(false);
+    window.history.replaceState(null, "", "/#token=AbcdefGhijklmnopQrstuvwxyz_0123456789-xyz");
+    const { config } = await loadDemo();
+    expect(config.consumeTokenFromHash()).toBe(false);
+    expect(window.localStorage.getItem("autopilot.token")).toBeNull();
+  });
+});

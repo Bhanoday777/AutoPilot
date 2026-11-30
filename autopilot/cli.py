@@ -21,7 +21,7 @@ from autopilot.agent import DEFAULT_EXPLORE_LIMIT, Agent, AgentResult, StepEvent
 from autopilot.cases import BugCase, CaseError, checkout_case, load_case, prepare_case
 from autopilot.compare import write_comparison
 from autopilot.config import PROJECT_ROOT, PROVIDERS, ConfigError, load_providers
-from autopilot.eval import CaseResult, EvalMeta, git_commit, load_cases, run_case, run_eval
+from autopilot.eval import CaseResult, EvalMeta, best_of, git_commit, load_cases, run_case, run_eval
 from autopilot.github_client import (
     GitHubClient, GitHubError, Issue, IssueRef, build_pr, check_owner_allowed, parse_allowed_owners,
     parse_issue_url,
@@ -294,7 +294,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
     commit = git_commit()
     meta = EvalMeta(name=args.name, autopilot_commit=commit, models={p.name: p.model for p in providers},
                     max_steps=args.max_steps, date=date.today().isoformat(), pause_seconds=args.pause,
-                    provider=args.provider, explore_limit=args.explore_limit)
+                    provider=args.provider, explore_limit=args.explore_limit, attempts=args.attempts)
     out_dir = PROJECT_ROOT / "evals" / args.name
     console.print(f"Eval [bold]{args.name}[/]: {len(cases)} case(s), Autopilot {commit}, results in {out_dir}")
 
@@ -303,7 +303,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         return run_case(case, providers, args.max_steps, commit, args.max_diff_lines, on_event=show_step,
                         explore_limit=args.explore_limit)
 
-    results = run_eval(cases, out_dir, meta, runner, log=console.print)
+    results = run_eval(cases, out_dir, meta, best_of(runner, args.attempts), log=console.print)
     console.print(Markdown((out_dir / "summary.md").read_text(encoding="utf-8")))
     return 3 if results.stopped_for_quota else 0
 
@@ -352,9 +352,101 @@ def cmd_serve(args: argparse.Namespace) -> int:
     stats = import_history(engine, PROJECT_ROOT)
     console.print(f"Indexed {stats.runs} runs and {stats.evals} evals"
                   + (f"; marked {recovered} interrupted run(s) failed" if recovered else "") + ".")
-    console.print(f"API on http://{args.host}:{args.port}  (docs: /docs). POSTs need the bearer token "
-                  "AUTOPILOT_API_TOKEN from .env.")
-    uvicorn.run(create_app(engine, worker, settings), host=args.host, port=args.port, log_level="info")
+    from autopilot.github_client import GitHubClient
+    from autopilot.server.watcher import Watcher, load_watch_config
+
+    watch = load_watch_config()
+    watcher = None
+    if watch.repos:
+        if not os.getenv("GITHUB_TOKEN", "").strip():
+            for repo in watch.repos:
+                repo.error = repo.error or "GITHUB_TOKEN is not set in .env."
+        watcher = Watcher(engine, worker.enqueue, watch, PROJECT_ROOT,
+                          github=lambda: GitHubClient(os.getenv("GITHUB_TOKEN", "")))
+        for repo in watch.repos:
+            state = f"[yellow]not watched: {repo.error}[/]" if repo.error else (
+                "watching" + ("" if repo.auto_pr else " (PRs opened by hand)"))
+            console.print(f"  {repo.full_name}: {state}")
+        if watch.enabled:
+            console.print(f"Watching for issues labelled '{watch.label}' every {int(watch.interval)} s.")
+    url = f"http://{'127.0.0.1' if args.host in LOCAL_HOSTS else args.host}:{args.port}"
+    if settings.web_dist is not None:
+        console.print(f"Autopilot on {url}  (API docs: {url}/docs)")
+    else:
+        console.print(f"API on {url}  (docs: /docs). The web app isn't built: cd web; npm ci; npm run build")
+    if args.open:
+        _open_signed_in(url, token, wait_for=f"{url}/api/health")
+    else:
+        console.print("Run with --open to open the web app signed in, or paste AUTOPILOT_API_TOKEN from .env "
+                      "into Settings.")
+    uvicorn.run(create_app(engine, worker, settings, watcher=watcher), host=args.host, port=args.port,
+                log_level="info")
+    return 0
+
+
+def _open_signed_in(url: str, token: str, wait_for: str) -> None:
+    """Open the web app with the token in the URL fragment, once the server answers.
+
+    The fragment (#token=...) never reaches the server or its logs; the app stores it and removes it
+    from the address bar. The token is not printed.
+    """
+    import threading
+    import time
+    import urllib.request
+    import webbrowser
+
+    def go() -> None:
+        for _ in range(60):
+            try:
+                with urllib.request.urlopen(wait_for, timeout=1):  # noqa: S310 - our own local URL
+                    break
+            except OSError:
+                time.sleep(0.5)
+        webbrowser.open(f"{url}/#token={token}")
+
+    threading.Thread(target=go, name="open-browser", daemon=True).start()
+    console.print("Opening the web app in your browser, signed in.")
+
+
+def cmd_doctor(_: argparse.Namespace) -> int:
+    """Check that this machine is ready to run Autopilot, and say how to fix what isn't."""
+    from autopilot.ops import doctor_checks
+
+    marks = {"ok": "[green]ok[/]", "warn": "[yellow]warn[/]", "fail": "[red]FAIL[/]"}
+    table = Table(title="autopilot doctor", show_lines=False)
+    for col in ("Check", "", "Detail", "How to fix"):
+        table.add_column(col)
+    checks = doctor_checks()
+    for c in checks:
+        table.add_row(c.name, marks[c.level], c.detail, c.fix)
+    console.print(table)
+    failed = [c for c in checks if c.level == "fail"]
+    if failed:
+        console.print(f"[red]{len(failed)} problem(s) to fix before Autopilot can run.[/]")
+        return 1
+    console.print("[green]Ready.[/] Start it with: python -m autopilot.cli serve --open")
+    return 0
+
+
+def cmd_cleanup(args: argparse.Namespace) -> int:
+    """Delete old run folders that no eval, demo, open PR or live run refers to."""
+    from autopilot.ops import apply_cleanup, plan_cleanup
+
+    plan = plan_cleanup(args.older_than)
+    mb = plan.bytes_freed / 1_000_000
+    console.print(f"{len(plan.remove)} run folder(s) older than {args.older_than} days can go ({mb:.1f} MB); "
+                  f"{plan.kept_referenced} old one(s) are kept because evals, the demo or a PR use them.")
+    if not plan.remove:
+        return 0
+    if not args.yes:
+        for folder in plan.remove[:20]:
+            console.print(f"  runs/{folder.name}")
+        if len(plan.remove) > 20:
+            console.print(f"  ... and {len(plan.remove) - 20} more")
+        console.print("Nothing deleted. Run again with --yes to delete them.")
+        return 0
+    apply_cleanup(plan)
+    console.print(f"Deleted {len(plan.remove)} folder(s).")
     return 0
 
 
@@ -423,6 +515,8 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--name", default="baseline", help="eval name; re-running a name resumes it (default: baseline)")
     ev.add_argument("--pause", type=float, default=60, help="seconds to wait between cases (default 60)")
     ev.add_argument("--max-steps", type=int, default=25, help="hard cap on LLM steps per case (default 25)")
+    ev.add_argument("--attempts", type=int, default=1, choices=[1, 2, 3],
+                    help="independent tries per case; the verifier picks (default 1 = pass@1)")
     _agent_options(ev)
     ev.add_argument("--max-diff-lines", type=int, default=DEFAULT_MAX_DIFF_LINES,
                     help=f"verifier limit on changed source lines (default {DEFAULT_MAX_DIFF_LINES})")
@@ -437,6 +531,11 @@ def main(argv: list[str] | None = None) -> int:
     srv.add_argument("--host", default="127.0.0.1", help="interface to bind (default 127.0.0.1)")
     srv.add_argument("--port", type=int, default=8000, help="port (default 8000)")
     srv.add_argument("--unsafe-public", action="store_true", help="allow binding to a non-local address")
+    srv.add_argument("--open", action="store_true", help="open the web app in your browser, signed in")
+    sub.add_parser("doctor", help="check Docker, keys, the sandbox image and the web app; say how to fix problems")
+    cln = sub.add_parser("cleanup", help="delete old run folders nothing refers to (dry run unless --yes)")
+    cln.add_argument("--older-than", type=int, default=30, metavar="DAYS", help="age in days (default 30)")
+    cln.add_argument("--yes", action="store_true", help="actually delete")
     exp = sub.add_parser("export-demo", help="write a read-only JSON snapshot for the demo frontend")
     exp.add_argument("--out", default="web/public/demo", help="output folder (default web/public/demo)")
     exp.add_argument("--featured", default=str(PROJECT_ROOT / "demo" / "featured.json"),
@@ -444,6 +543,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "serve":
         return cmd_serve(args)
+    if args.command == "doctor":
+        return cmd_doctor(args)
+    if args.command == "cleanup":
+        return cmd_cleanup(args)
     if args.command == "export-demo":
         return cmd_export_demo(args)
     if args.command == "import-history":

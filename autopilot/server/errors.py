@@ -39,7 +39,11 @@ def install_error_handlers(app: FastAPI) -> None:
         return error_response(exc.status, exc.code, exc.message)
 
     @app.exception_handler(RequestValidationError)
-    async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
+    async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+        from autopilot.server.security import UNAUTHORIZED, token_ok  # security imports this module
+
+        if request.method == "POST" and not token_ok(request):  # say "no token" before "bad body"
+            return error_response(401, "unauthorized", UNAUTHORIZED)
         return error_response(422, "validation_error", _validation_message(exc))
 
     @app.exception_handler(StarletteHTTPException)

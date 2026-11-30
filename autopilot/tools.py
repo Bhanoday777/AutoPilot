@@ -283,17 +283,20 @@ def _schema(name: str, description: str, props: dict[str, Any], required: list[s
 
 _STR = {"type": "string"}
 _INT = {"type": "integer"}
+# Day 11: some models (gpt-oss-120b) never write reply text, only tool calls, so the hypothesis the
+# guardrails ask for can also go here. It is stripped before the tool runs.
+_REASON = {"reason": {"type": "string"}}  # no description: schemas count against the per-minute token cap
 
 # Kept terse on purpose: schemas are resent on every call and count against free-tier TPM.
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     _schema("list_files", "List a directory tree (dirs end with '/').",
             {"path": _STR, "max_depth": {**_INT, "description": "1-6, default 2"}}, []),
     _schema("read_file", f"Read a file with line numbers, max {READ_MAX_LINES} lines per call.",
-            {"path": _STR, "start_line": _INT, "end_line": _INT}, ["path"]),
+            {"path": _STR, "start_line": _INT, "end_line": _INT, **_REASON}, ["path"]),
     _schema("search_code", "Regex search (ripgrep) with line numbers.",
-            {"pattern": _STR, "path": _STR, "file_glob": {**_STR, "description": "e.g. *.py"}}, ["pattern"]),
+            {"pattern": _STR, "path": _STR, "file_glob": {**_STR, "description": "e.g. *.py"}, **_REASON}, ["pattern"]),
     _schema("edit_file", "Replace old_str (must match exactly once) with new_str.",
-            {"path": _STR, "old_str": _STR, "new_str": _STR}, ["path", "old_str", "new_str"]),
+            {"path": _STR, "old_str": _STR, "new_str": _STR, **_REASON}, ["path", "old_str", "new_str"]),
     _schema("create_file", "Create a new file.", {"path": _STR, "content": _STR}, ["path", "content"]),
     _schema("run_tests", "Run pytest; no target = full suite.",
             {"target": {**_STR, "description": "file or file::test"}}, []),
@@ -309,7 +312,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
 # Argument names models commonly guess instead of ours: {tool: {alias: real name}}.
 ARG_ALIASES: dict[str, dict[str, str]] = {
     "_all": {"file_path": "path", "filepath": "path", "file": "path", "filename": "path",
-             "directory": "path", "dir": "path"},
+             "directory": "path", "dir": "path", "hypothesis": "reason", "theory": "reason", "why": "reason"},
     "read_file": {"line_start": "start_line", "line_end": "end_line", "start": "start_line",
                   "end": "end_line", "from_line": "start_line", "to_line": "end_line"},
     "list_files": {"depth": "max_depth"},
@@ -376,7 +379,9 @@ def execute_tool(sb: Any, name: str, args: dict[str, Any] | str | None) -> str:
     if not isinstance(args, dict):
         return "ERROR: arguments must be a JSON object."
     try:
-        result = func(sb, **normalize_args(name, args))
+        call_args = normalize_args(name, args)
+        call_args.pop("reason", None)  # for the agent's guardrails and the log, not for the tool
+        result = func(sb, **call_args)
     except ToolError as exc:
         result = f"ERROR: {exc}"
     except TypeError as exc:

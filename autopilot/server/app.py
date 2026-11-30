@@ -16,9 +16,13 @@ from autopilot.server.errors import APIError, install_error_handlers
 from autopilot.server.routes_catalog import router as catalog_router
 from autopilot.server.routes_pr import router as pr_router
 from autopilot.server.routes_runs import router as runs_router
-from autopilot.server.schemas import HealthOut
+from autopilot.server.redact import redact_obj
+from autopilot.server.schemas import HealthOut, UsageOut, WatchOut
 from autopilot.server.security import install_security
 from autopilot.server.settings import Settings
+from autopilot.server.usage import usage_by_provider
+from autopilot.server.watcher import Watcher
+from autopilot.server.web import install_web
 from autopilot.server.worker import Worker
 
 API_VERSION = "1.0.0"
@@ -35,15 +39,19 @@ def default_issue_check(url: str) -> None:
 
 
 def create_app(engine: Engine, worker: Worker, settings: Settings,
-               issue_check: Callable[[str], None] = default_issue_check) -> FastAPI:
-    """Build the app; the worker starts with it and stops when it shuts down."""
+               issue_check: Callable[[str], None] = default_issue_check, watcher: Watcher | None = None) -> FastAPI:
+    """Build the app; the worker (and the repo watcher, if configured) start with it and stop with it."""
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         worker.start()
+        if watcher is not None:
+            watcher.start()
         try:
             yield
         finally:
+            if watcher is not None:
+                watcher.stop()
             worker.stop()
 
     app = FastAPI(title="Autopilot API", version=API_VERSION, lifespan=lifespan,
@@ -77,4 +85,23 @@ def create_app(engine: Engine, worker: Worker, settings: Settings,
                 "docker": {"ok": docker_ok, "detail": docker_detail}, "providers": providers,
                 "db": {"ok": db_ok}, "worker": {"running": alive}, "queue": counts}
 
+    @app.get("/api/usage", response_model=UsageOut, tags=["health"])
+    def usage() -> Any:
+        """Tokens used per provider in the last 24 hours, against each one's daily budget (approximate)."""
+        try:
+            names = [p.name for p in load_providers()]
+        except ConfigError:
+            names = []
+        return {"window_hours": 24, "providers": [u.as_dict() for u in usage_by_provider(engine, names)]}
+
+    @app.get("/api/watch", response_model=WatchOut, tags=["watcher"])
+    def watch() -> Any:
+        """The repo watcher: watched repos, the label it looks for, and the issues it picked up."""
+        if watcher is None:
+            return {"enabled": False, "running": False, "label": "autopilot", "interval_seconds": 0,
+                    "last_poll": None, "repos": [], "issues": []}
+        return redact_obj(watcher.status())
+
+    if settings.web_dist is not None:
+        install_web(app, settings.web_dist)  # last, so every /api route and /docs match first
     return app

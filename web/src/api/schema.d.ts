@@ -267,6 +267,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage
+         * @description Tokens used per provider in the last 24 hours, against each one's daily budget (approximate).
+         */
+        get: operations["usage_api_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Watch
+         * @description The repo watcher: watched repos, the label it looks for, and the issues it picked up.
+         */
+        get: operations["watch_api_watch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -354,6 +394,11 @@ export interface components {
              * @default 25
              */
             max_steps: number;
+            /**
+             * Attempts
+             * @default 1
+             */
+            attempts: number;
         };
         /** DiffOut */
         DiffOut: {
@@ -483,6 +528,17 @@ export interface components {
             /** Model */
             model: string;
         };
+        /** ProviderUsageOut */
+        ProviderUsageOut: {
+            /** Name */
+            name: string;
+            /** Tokens 24H */
+            tokens_24h: number;
+            /** Daily Budget */
+            daily_budget: number | null;
+            /** Remaining */
+            remaining: number | null;
+        };
         /** RunList */
         RunList: {
             /** Items */
@@ -545,6 +601,20 @@ export interface components {
             pr_url: string | null;
             /** Cancel Requested */
             cancel_requested: boolean;
+            /** Title */
+            title?: string | null;
+            /** Waiting */
+            waiting?: string | null;
+            /**
+             * Attempts
+             * @default 1
+             */
+            attempts: number;
+            /**
+             * Attempt
+             * @default 1
+             */
+            attempt: number;
         };
         /** StepOut */
         StepOut: {
@@ -569,6 +639,18 @@ export interface components {
             result: string;
             /** Ok */
             ok: boolean;
+            /**
+             * Attempt
+             * @default 1
+             */
+            attempt: number;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Window Hours */
+            window_hours: number;
+            /** Providers */
+            providers: components["schemas"]["ProviderUsageOut"][];
         };
         /** VerificationOut */
         VerificationOut: {
@@ -581,6 +663,53 @@ export interface components {
             summary: string;
             /** Checks */
             checks: components["schemas"]["CheckOut"][];
+        };
+        /** WatchOut */
+        WatchOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Running */
+            running: boolean;
+            /** Label */
+            label: string;
+            /** Interval Seconds */
+            interval_seconds: number;
+            /** Last Poll */
+            last_poll: string | null;
+            /** Repos */
+            repos: components["schemas"]["WatchedRepoOut"][];
+            /** Issues */
+            issues: components["schemas"]["WatchedIssueOut"][];
+        };
+        /** WatchedIssueOut */
+        WatchedIssueOut: {
+            /** Repo */
+            repo: string;
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Issue Url */
+            issue_url: string;
+            /** Run Id */
+            run_id: string | null;
+            /** State */
+            state: string;
+            /** Pr Url */
+            pr_url: string | null;
+            /** Detail */
+            detail: string | null;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** WatchedRepoOut */
+        WatchedRepoOut: {
+            /** Repo */
+            repo: string;
+            /** Auto Pr */
+            auto_pr: boolean;
+            /** Error */
+            error: string | null;
         };
     };
     responses: never;
@@ -1207,6 +1336,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    usage_api_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
+                };
+            };
+        };
+    };
+    watch_api_watch_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
                 };
             };
         };

@@ -28,7 +28,7 @@ class StepRunner:
         self.specs: list[JobSpec] = []
 
     def __call__(self, spec: JobSpec, on_event: Callable[[StepEvent], None], should_stop: Callable[[], bool],
-                 on_sandbox: Callable[[Any], None], on_run_dir: Callable[[str], None] = lambda d: None) -> JobOutcome:
+                 on_sandbox: Callable[[Any], None], on_run_dir: Callable[[str], None] = lambda d: None, **_: Any) -> JobOutcome:
         self.specs.append(spec)
         run_dir = self.root / "runs" / f"fake-{len(self.specs)}"
         run_dir.mkdir(parents=True)

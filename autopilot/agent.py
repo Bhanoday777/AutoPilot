@@ -121,6 +121,17 @@ def message_to_dict(msg: Any) -> dict[str, Any]:
     return out
 
 
+def _reason(args: dict[str, Any] | str) -> str:
+    """The hypothesis given as a tool argument (`reason`, or a common alias), if any."""
+    if not isinstance(args, dict):
+        return ""
+    for key in ("reason", "hypothesis", "theory", "why"):
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
 def _parse_args(raw: str) -> dict[str, Any] | str:
     try:
         parsed = json.loads(raw) if raw.strip() else {}
@@ -429,7 +440,8 @@ class Agent:
                 messages.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": result})
                 tool_log.append((len(messages) - 1, name, _status_of(name, result)))
                 shown_args = args if isinstance(args, dict) else {"raw": args}
-                self._emit(steps, provider, text if i == 0 else "", name, shown_args, result,
+                said = text if i == 0 and text else _reason(args)  # the reply, or the call's reason
+                self._emit(steps, provider, said, name, shown_args, result,
                            not is_error(result), tokens if i == 0 else None)
                 if report is not None:
                     finished, finish_report, summary = True, report, _finish_summary(report)
@@ -464,7 +476,7 @@ class Agent:
             blocked = _needs_repro_first(name, args, sandbox)
             if blocked:
                 return blocked
-        has_theory = len(text) >= MIN_THEORY_CHARS
+        has_theory = len(text) >= MIN_THEORY_CHARS or len(_reason(args)) >= MIN_THEORY_CHARS
         if st.awaiting_theory and _source_edit_path(name, args) and not has_theory:
             return THEORY_REQUIRED
         if name in EXPLORE_TOOLS and st.explore_streak >= self.explore_limit:

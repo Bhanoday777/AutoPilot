@@ -193,3 +193,35 @@ def test_structured_finish_is_recorded() -> None:
                           "fix_description": "average the two middle elements in calc/stats.py",
                           "test_evidence": "repro failed then passed; full suite passes", "gave_up": False}
     assert res.summary.startswith("Root cause: median used") and "\nFix: average" in res.summary
+
+
+# ---- Day 11: the hypothesis can be a tool argument (models that never write reply text) -------------------
+
+def test_a_reason_argument_counts_as_the_hypothesis() -> None:
+    hyp = tool_msg("search_code", json.dumps({"pattern": "millfn",
+                                              "reason": "tenfn indexes mill[] directly instead of calling millfn()"}), "s4")
+    llm = FakeLLM(_explore(4) + [hyp, FINISH])
+    Agent(llm, explore_limit=4).run("# Bug", FakeSandbox())
+    assert not _results(llm)["s4"].startswith("ERROR")
+
+
+def test_a_short_reason_does_not_count() -> None:
+    llm = FakeLLM(_explore(4) + [tool_msg("search_code", json.dumps({"pattern": "x", "reason": "look"}), "s4"), FINISH])
+    Agent(llm, explore_limit=4).run("# Bug", FakeSandbox())
+    assert _results(llm)["s4"].startswith("ERROR") and "reason" in _results(llm)["s4"]
+
+
+def test_a_revised_theory_in_the_edit_reason_unlocks_the_edit() -> None:
+    sb = _unlocked([_fail(f"{REPRO_FILE}::test_r")])
+    theory = tool_msg("edit_file", json.dumps({"path": "m.py", "old_str": "y = 1", "new_str": "y = 2",
+                                               "reason": "my theory was wrong: y, not x, holds the size"}), "ce3")
+    llm = FakeLLM([RUN_REPRO, SRC_EDIT, RERUN_REPRO, theory, FINISH])
+    Agent(llm).run("# Bug", sb)
+    assert _results(llm)["ce3"].startswith("Edited m.py") and sb.files["m.py"] == "x = 2\ny = 2\n"
+
+
+def test_the_reason_is_shown_as_the_steps_text_and_not_passed_to_the_tool() -> None:
+    seen: list[str] = []
+    call = tool_msg("read_file", json.dumps({"path": "m.py", "reason": "median uses the upper middle element"}), "r1")
+    Agent(FakeLLM([call, FINISH]), on_event=lambda ev: seen.append(ev.text)).run("# Bug", FakeSandbox({"m.py": "x = 1\n"}))
+    assert seen[0] == "median uses the upper middle element"

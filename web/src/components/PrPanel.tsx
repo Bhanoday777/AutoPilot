@@ -6,6 +6,7 @@ import { usePullRequest } from "../api/queries";
 import type { Run } from "../api/types";
 import { DEMO, useSettings } from "../config";
 import { prPanelState } from "../lib/pr";
+import { Markdown } from "./Markdown";
 import { sanitize } from "../lib/sanitize";
 
 /** Preview (dry run) and open a pull request for a finished issue run. */
@@ -69,7 +70,7 @@ export function PrPanel({ run }: { run: Run }) {
             <div className="pr-preview" aria-label="Pull request preview">
               <p className="pr-title">{sanitize(preview.title)}</p>
               <p className="mono faint">{sanitize(preview.branch)}</p>
-              <pre className="result">{sanitize(preview.body)}</pre>
+              <div className="pr-body"><Markdown source={preview.body} /></div>
             </div>
           ) : null}
         </>

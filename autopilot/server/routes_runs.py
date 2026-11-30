@@ -57,13 +57,13 @@ def create_run(body: CreateRun, request: Request) -> Any:
     if body.case_id is not None:
         if not (Path(app.state.settings.cases_root) / body.case_id / "case.json").is_file():
             raise APIError(422, "validation_error", f"case_id: unknown case {body.case_id}")
-        spec = JobSpec("case", body.case_id, body.provider, body.max_steps)
+        spec = JobSpec("case", body.case_id, body.provider, body.max_steps, body.attempts)
     elif body.issue_url is not None:
         url = str(body.issue_url)
         app.state.check_issue_url(url)
-        spec = JobSpec("issue_url", url, body.provider, body.max_steps)
+        spec = JobSpec("issue_url", url, body.provider, body.max_steps, body.attempts)
     else:
-        spec = JobSpec("local", str(body.local_example), body.provider, body.max_steps)
+        spec = JobSpec("local", str(body.local_example), body.provider, body.max_steps, body.attempts)
     run_id = app.state.worker.enqueue(spec)
     return _out(RunOut.of(_get_run(request, run_id)))
 

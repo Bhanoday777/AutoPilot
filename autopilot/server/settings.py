@@ -37,8 +37,34 @@ class Settings:
     max_body_bytes: int = MAX_BODY_BYTES
     sse_poll_seconds: float = 0.5
     sse_keepalive_seconds: float = 15.0
+    web_dist: Path | None = None  # the built web app (web/dist); served at / when it exists
 
     @classmethod
     def from_env(cls, token: str) -> "Settings":
         origins = os.getenv("AUTOPILOT_CORS_ORIGINS", DEFAULT_CORS)
-        return cls(token=token, cors_origins=[o.strip() for o in origins.split(",") if o.strip()])
+        return cls(token=token, cors_origins=[o.strip() for o in origins.split(",") if o.strip()],
+                   web_dist=WEB_DIST if (WEB_DIST / "index.html").is_file() else None)
+
+
+WEB_DIST = PROJECT_ROOT / "web" / "dist"
+DEFAULT_RUN_TIMEOUT_MINUTES = 60
+DEFAULT_DAILY_TOKENS = "groq=200000"  # Groq's free daily limit for openai/gpt-oss-120b, as observed on Day 6
+
+
+def run_timeout_seconds() -> float:
+    """Wall-clock limit for one run (AUTOPILOT_RUN_TIMEOUT_MINUTES, default 60; 0 turns it off)."""
+    try:
+        minutes = float(os.getenv("AUTOPILOT_RUN_TIMEOUT_MINUTES", DEFAULT_RUN_TIMEOUT_MINUTES))
+    except ValueError:
+        minutes = DEFAULT_RUN_TIMEOUT_MINUTES
+    return max(minutes, 0) * 60
+
+
+def daily_budgets() -> dict[str, int]:
+    """Per-provider daily token budgets, from AUTOPILOT_DAILY_TOKENS ("groq=200000,gemini=500000")."""
+    budgets: dict[str, int] = {}
+    for part in os.getenv("AUTOPILOT_DAILY_TOKENS", DEFAULT_DAILY_TOKENS).split(","):
+        name, _, value = part.partition("=")
+        if name.strip() and value.strip().isdigit():
+            budgets[name.strip()] = int(value.strip())
+    return budgets

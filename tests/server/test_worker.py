@@ -32,7 +32,7 @@ class FakeRunner:
         self.running = threading.Event()
 
     def __call__(self, spec: JobSpec, on_event: Callable[[StepEvent], None], should_stop: Callable[[], bool],
-                 on_sandbox: Callable[[Any], None], on_run_dir: Callable[[str], None] = lambda d: None) -> JobOutcome:
+                 on_sandbox: Callable[[Any], None], on_run_dir: Callable[[str], None] = lambda d: None, **_: Any) -> JobOutcome:
         self.log.append(f"start {spec.source}")
         self.running.set()
         for n in range(1, self.steps + 1):

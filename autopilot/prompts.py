@@ -78,8 +78,9 @@ def repro_help(edit_path: str, tests_dir: str) -> str:
 def explore_block(count: int, next_action: str) -> str:
     """Refusal once the exploration limit is hit without a stated hypothesis."""
     return (f"ERROR: {EXPLORE_BLOCK_MARK}: {count} list/read/search calls in a row without an edit or a "
-            "test run. To explore further, state your hypothesis in one sentence in your reply (which file "
-            f"and function are wrong, and why) next to the tool call. Better: act on it now and {next_action}.")
+            "test run. To explore further, state your hypothesis in one sentence (which file and function are "
+            "wrong, and why) in the call's `reason` argument or in your reply. Better: act on it now and "
+            f"{next_action}.")
 
 
 def reread_block(path: str, start: int, end: int, step: int, next_action: str) -> str:
@@ -96,12 +97,13 @@ def fix_failed_note(attempt: int, still: list[str], new: list[str], fixed: list[
              (("still failing", still), ("newly failing", new), ("now passing", fixed)) if ids]
     compared = ("Compared with before that edit: " + "; ".join(parts) + ". ") if parts else ""
     return (f"NOTE: {FIX_FAILED_MARK} {attempt} did not make the tests pass. {compared}Before editing again, write "
-            "in your reply what your root-cause theory was and why this output shows it was wrong or "
-            "incomplete, then make a DIFFERENT change (not the same idea again).")
+            "what your root-cause theory was and why this output shows it was wrong or incomplete (in the "
+            "edit's `reason` argument or in your reply), then make a DIFFERENT change (not the same idea again).")
 
 
-THEORY_REQUIRED = ("ERROR: edit NOT applied. Your last fix did not make the tests pass. First write your revised "
-                   "root-cause theory in one or two sentences in your reply, then call edit_file in the same reply.")
+THEORY_REQUIRED = ("ERROR: edit NOT applied. Your last fix did not make the tests pass. Call edit_file again "
+                   "with your revised root-cause theory in one or two sentences in its `reason` argument "
+                   "(or write it in your reply next to the call).")
 
 FINISH_REFUSED = ("ERROR: finish refused: the full test suite fails (output below). Fix the failures, or if you "
                   "cannot, call finish again with gave_up=true and say what you tried.\n")

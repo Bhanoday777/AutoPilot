@@ -77,6 +77,37 @@ class EvalMeta:
     pause_seconds: float
     provider: str | None = None  # pinned provider (no fallback), if any
     explore_limit: int | None = None  # None: run before the exploration limit existed
+    attempts: int = 1  # independent tries per case; the verifier picks (Day 11). 1 = pass@1
+
+
+def best_of(runner: Callable[[BugCase], CaseResult], attempts: int) -> Callable[[BugCase], CaseResult]:
+    """Wrap a case runner to try up to `attempts` times, stopping at the first verified fix.
+
+    The result kept is the verified one, else the one passing the most checks; its tokens, calls and
+    time are the sum over every try, so cost comparisons stay honest.
+    """
+    if attempts <= 1:
+        return runner
+
+    def run(case: BugCase) -> CaseResult:
+        tries: list[CaseResult] = []
+        for _ in range(attempts):
+            res = runner(case)
+            tries.append(res)
+            if res.verdict == "verified" or res.category == PROVIDER_ERROR:
+                break
+        passed = [sum(1 for c in r.checks if c.get("status") == "pass") for r in tries]
+        best_i = max(range(len(tries)), key=lambda i: (tries[i].verdict == "verified", passed[i], -i))
+        best = tries[best_i]
+        best.prompt_tokens = sum(r.prompt_tokens for r in tries)
+        best.completion_tokens = sum(r.completion_tokens for r in tries)
+        best.llm_calls = sum(r.llm_calls for r in tries)
+        best.seconds = round(sum(r.seconds for r in tries), 1)
+        tag = f"attempt {best_i + 1} of {len(tries)} kept"
+        best.note = f"{best.note}; {tag}" if best.note else tag
+        return best
+
+    return run
 
 
 @dataclass

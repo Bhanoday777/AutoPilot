@@ -1,5 +1,5 @@
 import { Check, Flag, Minus, X } from "lucide-react";
-import { memo, useEffect, useRef } from "react";
+import { Fragment, memo, useEffect, useRef } from "react";
 import { duration, secondsBetween } from "../lib/format";
 import { sanitize } from "../lib/sanitize";
 import { argSummary, outcome, stepText, toolLabel, type OutcomeKind } from "../lib/steps";
@@ -94,9 +94,13 @@ export interface TimelineProps {
   waitingLabel?: string;
   /** Keep the newest step in view as steps arrive. */
   follow?: boolean;
+  /** Runs with several attempts: how many were asked for, and which one was kept (when finished). */
+  attempts?: number;
+  keptAttempt?: number | null;
 }
 
-export function Timeline({ steps, startedAt, selected, expanded, onSelect, onToggle, live = false, waitingLabel, follow = false }: TimelineProps) {
+export function Timeline({ steps, startedAt, selected, expanded, onSelect, onToggle, live = false, waitingLabel, follow = false,
+  attempts = 1, keptAttempt = null }: TimelineProps) {
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -113,10 +117,25 @@ export function Timeline({ steps, startedAt, selected, expanded, onSelect, onTog
 
   return (
     <ol className={`timeline${live ? " is-live" : ""}`} ref={list}>
-      {steps.map((step, i) => (
-        <StepRow key={step.key} step={step} position={i + 1} startedAt={startedAt} selected={selected === i + 1}
-          expanded={expanded.has(step.key)} latest={live && i === steps.length - 1} onSelect={onSelect} onToggle={onToggle} />
-      ))}
+      {steps.map((step, i) => {
+        const attempt = step.attempt ?? 1;
+        const startsAttempt = attempts > 1 && (i === 0 || (steps[i - 1]!.attempt ?? 1) !== attempt);
+        return (
+          <Fragment key={step.key}>
+            {startsAttempt ? (
+              <li className="attempt-divider">
+                <span className="attempt-name">Attempt {attempt} of {attempts}</span>
+                <span className="muted">
+                  {attempt > 1 ? " A fresh sandbox, starting over." : ""}
+                  {keptAttempt === attempt ? " This is the fix that was kept." : ""}
+                </span>
+              </li>
+            ) : null}
+            <StepRow step={step} position={i + 1} startedAt={startedAt} selected={selected === i + 1}
+              expanded={expanded.has(step.key)} latest={live && i === steps.length - 1} onSelect={onSelect} onToggle={onToggle} />
+          </Fragment>
+        );
+      })}
       {waitingLabel ? (
         <li className="step step-waiting" aria-hidden="true">
           <span className="step-node" />

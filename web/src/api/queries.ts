@@ -45,6 +45,14 @@ async function orNull<T>(load: () => Promise<T>): Promise<T | null> {
 export const useHealth = () =>
   useQuery({ queryKey: keys.health, queryFn: api.health, refetchInterval: DEMO ? false : 15_000 });
 
+/** Token use per provider (live only: the demo has no usage data). */
+export const useUsage = () =>
+  useQuery({ queryKey: ["usage"], queryFn: api.usage, enabled: !DEMO, refetchInterval: 60_000 });
+
+/** The repo watcher (live only). */
+export const useWatch = () =>
+  useQuery({ queryKey: ["watch"], queryFn: api.watch, enabled: !DEMO, refetchInterval: 30_000 });
+
 export const useRuns = (f: RunFilters, opts: { poll?: boolean } = {}) =>
   useQuery({
     queryKey: keys.runs(f),

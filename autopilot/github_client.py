@@ -280,6 +280,21 @@ class GitHubClient:
                          html_url=raw.html_url, clone_url=repo.clone_url, default_branch=repo.default_branch,
                          private=bool(repo.private), comments=comments)
 
+    def labelled_issues(self, full_name: str, label: str) -> list[tuple[int, str, str]]:
+        """Open issues (not pull requests) carrying `label`: (number, title, html_url), oldest first."""
+        with self._api(f"Listing issues labelled '{label}' on {full_name}"):
+            repo = self._gh.get_repo(full_name)
+            found = []
+            for raw in repo.get_issues(state="open", labels=[label], sort="created", direction="asc"):
+                if raw.pull_request is None:
+                    found.append((int(raw.number), str(raw.title), str(raw.html_url)))
+            return found
+
+    def comment(self, ref: IssueRef, body: str) -> None:
+        """Post a comment on an issue. Needs the token's Issues: write permission."""
+        with self._api(f"Commenting on {ref.full_name}#{ref.number}"):
+            self._gh.get_repo(ref.full_name).get_issue(ref.number).create_comment(redact(body, self._token))
+
     def branch_head(self, ref: IssueRef, branch: str) -> str:
         """The commit SHA a branch currently points at."""
         with self._api(f"Reading {ref.full_name}@{branch}"):

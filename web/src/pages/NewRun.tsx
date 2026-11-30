@@ -18,6 +18,7 @@ export function NewRun() {
   const [issueUrl, setIssueUrl] = useState("");
   const [provider, setProvider] = useState<"" | Provider>("");
   const [maxSteps, setMaxSteps] = useState(25);
+  const [attempts, setAttempts] = useState(1);
   const [touched, setTouched] = useState(false);
   const cases = useCases();
   const health = useHealth();
@@ -44,7 +45,7 @@ export function NewRun() {
     e.preventDefault();
     setTouched(true);
     if ((source === "issue" && !parseIssueUrl(issueUrl.trim())) || (source === "case" && !caseId) || stepsError) return;
-    const body: CreateRun = { max_steps: maxSteps, ...(provider ? { provider } : {}) };
+    const body: CreateRun = { max_steps: maxSteps, ...(attempts > 1 ? { attempts } : {}), ...(provider ? { provider } : {}) };
     if (source === "case") body.case_id = caseId;
     else if (source === "issue") body.issue_url = issueUrl.trim();
     else body.local_example = "toy";
@@ -127,6 +128,19 @@ export function NewRun() {
               aria-describedby={stepsError ? "steps-error" : undefined} />
             {stepsError ? <p className="form-error" id="steps-error">{stepsError}</p> : null}
           </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="attempts">Attempts</label>
+          <select id="attempts" value={attempts} onChange={(e) => setAttempts(Number(e.target.value))} aria-describedby="attempts-help">
+            <option value={1}>1 (one try)</option>
+            <option value={2}>Up to 2</option>
+            <option value={3}>Up to 3</option>
+          </select>
+          <p className="help" id="attempts-help">
+            Each extra attempt starts over in a fresh sandbox and can use as many tokens again. Autopilot stops at the
+            first fix the verifier passes, and otherwise keeps the attempt that passed the most checks.
+          </p>
         </div>
 
         {apiError ? (

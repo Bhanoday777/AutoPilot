@@ -11,6 +11,9 @@ test("dashboard shows system status, recent runs and the latest eval", async ({ 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByText("Docker is running")).toBeVisible();
+  await expect(page.getByText("50,000 of 200,000 left")).toBeVisible();
+  await expect(page.getByText("PR opened")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Bhanoday777/AutoPilot-demo/pull/2 (opens GitHub)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "20261123-155611" })).toBeVisible();
   await expect(page.getByText("original cases resolved")).toContainText("3 of 9");
 });
@@ -199,4 +202,29 @@ test("a 120-step run stays responsive", async ({ page }) => {
   });
   await expect(page.locator('li[data-position="30"]')).toHaveAttribute("aria-current", "step");
   expect(ms).toBeLessThan(1000);
+});
+
+test("a run with two attempts shows where each starts and which fix was kept", async ({ page }) => {
+  const two = { ...finishedRun, id: "two1", attempts: 2, attempt: 2 };
+  const tried = [
+    ...steps.slice(0, 3).map((s) => ({ ...s, attempt: 1 })),
+    ...steps.slice(0, 4).map((s) => ({ ...s, attempt: 2 })),
+  ];
+  await mockApi(page, {
+    override: async (route, url) => {
+      if (url.pathname === "/api/runs/two1") return route.fulfill({ json: two }).then(() => true);
+      if (url.pathname === "/api/runs/two1/steps") return route.fulfill({ json: tried }).then(() => true);
+      for (const sub of ["diff", "verification"]) {
+        if (url.pathname === `/api/runs/two1/${sub}`) return route.fulfill({ json: demo(`runs/${ISSUE_RUN}/${sub}.json`) }).then(() => true);
+      }
+      return false;
+    },
+  });
+  await page.goto("/runs/two1");
+  await expect(page.locator("ol.timeline > li.step")).toHaveCount(7);
+  const dividers = page.locator("li.attempt-divider");
+  await expect(dividers).toHaveCount(2);
+  await expect(dividers.nth(0)).toHaveText("Attempt 1 of 2");
+  await expect(dividers.nth(1)).toContainText("This is the fix that was kept.");
+  await expect(page.locator(".readouts")).toContainText("2/2");
 });

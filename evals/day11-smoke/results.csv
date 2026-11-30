@@ -1,0 +1,3 @@
+case_id,repo,difficulty,verdict,category,stop_reason,steps,llm_calls,prompt_tokens,completion_tokens,seconds,providers,run_dir,autopilot_commit,error
+inflect-242,https://github.com/jaraco/inflect.git,easy,verified,resolved,finished,18,18,44358,1529,489.6,"{""groq"": 18}",runs/20261130-121228,7d371bd-dirty,
+tabulate-267,https://github.com/astanin/python-tabulate.git,easy,verified,resolved,finished,24,49,125566,8566,4400.2,"{""groq"": 24}",runs/20261130-132405,7d371bd-dirty,

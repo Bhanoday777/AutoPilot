@@ -1,12 +1,13 @@
 import { Check, Minus, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useCompare, useEval, useEvals, useHealth, useRuns } from "../api/queries";
+import { useCompare, useEval, useEvals, useHealth, useRuns, useUsage } from "../api/queries";
 import type { Health } from "../api/types";
 import { ShareBars } from "../components/Charts";
 import { RunsTable } from "../components/RunsTable";
 import { Empty, ErrorState, Skeleton } from "../components/States";
+import { WatchPanel } from "../components/WatchPanel";
 import { DEMO } from "../config";
-import { day, humanize } from "../lib/format";
+import { day, humanize, num } from "../lib/format";
 
 function Signal({ ok, label, detail }: { ok: boolean | null; label: string; detail: string }) {
   const Icon = ok === null ? Minus : ok ? Check : X;
@@ -20,6 +21,8 @@ function Signal({ ok, label, detail }: { ok: boolean | null; label: string; deta
 }
 
 function SystemStatus({ health }: { health: Health }) {
+  const usage = useUsage();
+  const budgets = (usage.data?.providers ?? []).filter((p) => p.daily_budget !== null);
   const docker = health.docker as { ok?: boolean; detail?: string };
   const worker = health.worker as { running?: boolean };
   return (
@@ -29,6 +32,10 @@ function SystemStatus({ health }: { health: Health }) {
       <Signal ok={null} label="Queue" detail={`${health.queue.running ?? 0} running, ${health.queue.queued ?? 0} waiting`} />
       <Signal ok={health.providers.length > 0} label="Models"
         detail={health.providers.length ? health.providers.map((p) => p.name).join(", ") : "No provider keys found"} />
+      {budgets.map((p) => (
+        <Signal key={p.name} ok={(p.remaining ?? 0) >= 25_000} label={`${p.name} tokens today`}
+          detail={`${num(p.remaining)} of ${num(p.daily_budget)} left`} />
+      ))}
     </dl>
   );
 }
@@ -90,6 +97,12 @@ export function Dashboard() {
           : health.isError ? <ErrorState error={health.error} onRetry={() => void health.refetch()} what="the API status" />
             : <SystemStatus health={health.data} />}
       </section>
+      {DEMO ? null : (
+        <section aria-labelledby="watch-heading" className="dash-watch">
+          <h2 id="watch-heading">Watched repositories</h2>
+          <WatchPanel />
+        </section>
+      )}
       <div className="dash-grid">
         <section aria-labelledby="recent-heading">
           <div className="section-head">

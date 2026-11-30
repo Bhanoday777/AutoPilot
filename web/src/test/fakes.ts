@@ -55,6 +55,7 @@ export function makeStep(number: number, overrides: Partial<Step> = {}): Step {
     args: { path: `calc/file${number}.py`, line_start: 1, line_end: 200 },
     result: `calc/file${number}.py (lines 1-19 of 19)`,
     ok: true,
+    attempt: 1,
     ...overrides,
   };
 }

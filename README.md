@@ -13,19 +13,41 @@ fixes it, verifies the fix with tests and opens a pull request. Scope: Python re
 - **Libraries:** open source from PyPI only (`openai`, `docker`, `python-dotenv`, `rich`, `PyGithub`).
 - **Hosting:** none. Everything runs locally.
 
-## Setup (Windows, PowerShell)
+## Quickstart (Windows, PowerShell)
+
+You need Python 3.11+, Docker Desktop and Node 20+ (Node only to build the web app once).
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-pip install -r requirements.txt
+pip install -e .                    # installs the `autopilot` command
 Copy-Item .env.example .env         # then add at least one free API key
 docker build -t autopilot-sandbox:latest -f docker/Dockerfile.sandbox .
-python scripts/smoke_test.py --sandbox   # no API key needed
-python scripts/smoke_test.py             # full check (2 LLM calls)
+cd web; npm ci; npm run build; cd ..
+autopilot doctor                    # checks everything above and says how to fix what's missing
+autopilot serve --open              # one URL: http://127.0.0.1:8000, opened in your browser, signed in
 ```
 
-Free keys: [Gemini](https://aistudio.google.com/apikey) · [Groq](https://console.groq.com/keys) · [OpenRouter](https://openrouter.ai/keys)
+Free keys: [Gemini](https://aistudio.google.com/apikey), [Groq](https://console.groq.com/keys), [OpenRouter](https://openrouter.ai/keys).
+To open pull requests, also set `GITHUB_TOKEN` (a fine-grained token with Contents, Pull requests and
+Issues write access on your repos) and `PR_ALLOWED_OWNERS` (the users or orgs Autopilot may work on).
+
+### Troubleshooting
+
+| You see | Do this |
+|---|---|
+| "Docker isn't running" on the dashboard, or `Docker: FAIL` in `autopilot doctor` | Start Docker Desktop; wait until it says it's running |
+| `Sandbox image ... not found` | `docker build -t autopilot-sandbox:latest -f docker/Dockerfile.sandbox .` from the project root |
+| "Can't reach the API" in the web app | Start `autopilot serve`; if you changed the port, update the address in Settings |
+| "Add your API token in Settings" | Open the app with `autopilot serve --open`, or paste `AUTOPILOT_API_TOKEN` from `.env` into Settings |
+| A run waits with "Waiting for groq's daily token budget" | It was pinned to a provider that used up its free daily tokens; it starts by itself, or start a new run without pinning a model |
+| "Stopped after the 60-minute time limit" | Raise `AUTOPILOT_RUN_TIMEOUT_MINUTES` in `.env` (0 turns the limit off) |
+| `runs/` is getting big | `autopilot cleanup --older-than 30` lists what it would delete; add `--yes` to delete |
+
+Settings in `.env`: `AUTOPILOT_DAILY_TOKENS` (default `groq=200000`; add others like `gemini=500000`),
+`AUTOPILOT_RUN_TIMEOUT_MINUTES` (default 60), `PROVIDER_ORDER`, `AUTOPILOT_CORS_ORIGINS` (only for the
+dev server). Smoke tests: `python scripts/smoke_test.py --sandbox` (no key needed) and
+`python scripts/smoke_test.py` (2 LLM calls).
 
 ## Usage
 
@@ -344,7 +366,9 @@ python -m autopilot.cli export-demo --out web/public/demo   # read-only JSON sna
 | Method | Path | What |
 |---|---|---|
 | GET | `/api/health` | backend, Docker, providers (names + models only), DB, worker, queue |
-| POST | `/api/runs` | start a run: `{case_id}` \| `{issue_url}` \| `{local_example: "toy"}`, optional `provider`, `max_steps` (1–50) |
+| GET | `/api/usage` | tokens used per provider in the last 24 hours, against each daily budget |
+| GET | `/api/watch` | the repo watcher: watched repos, its label, and the issues it picked up |
+| POST | `/api/runs` | start a run: `{case_id}` \| `{issue_url}` \| `{local_example: "toy"}`, optional `provider`, `max_steps` (1–50), `attempts` (1–3) |
 | GET | `/api/runs` | list, newest first; `status`, `verdict`, `source`, `limit` (≤100), `offset` |
 | GET | `/api/runs/{id}` · `/steps` · `/diff` · `/verification` | one run, its steps, final diff, verifier report |
 | GET | `/api/runs/{id}/events` | SSE: `status` and `step` events, then `end`; resume with `Last-Event-ID` |
@@ -386,8 +410,8 @@ exported JSON, for GitHub Pages. Details: [`web/README.md`](web/README.md).
 | ![Live run](docs/screenshots/live-run.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Eval compare](docs/screenshots/eval-compare-dark.png) | ![Run on a phone](docs/screenshots/run-phone.png) |
 
 ```powershell
-python -m autopilot.cli serve        # terminal 1: the API on 127.0.0.1:8000
-cd web; npm install; npm run dev     # terminal 2: http://localhost:5173 (paste AUTOPILOT_API_TOKEN in Settings)
+autopilot serve --open               # the built app and the API on one URL, opened signed in (Day 9)
+cd web; npm run dev                  # working on the app itself: http://localhost:5173 against the API
 npm run build:demo                   # read-only demo in web/dist-demo (deployed by .github/workflows/pages.yml)
 ```
 
@@ -433,6 +457,49 @@ flowchart LR
   the demo build never reads, stores or sends one, and refuses every write. Everything shown from the
   backend is redacted again in the browser (keys, tokens, absolute paths).
 
+## Repo watcher (Day 10)
+
+Label an issue `autopilot` and Autopilot takes it from there: it queues a run, comments on the issue
+that it started, and when the run finishes either opens the pull request (only for a fix the verifier
+passed, after the same replay and re-verification as the Open button) or comments why it couldn't.
+
+```powershell
+# .env
+AUTOPILOT_WATCH=your-name/your-repo            # several: comma-separated; add ":no-pr" to only comment
+PR_ALLOWED_OWNERS=your-name                    # every watched owner must be allowlisted
+GITHUB_TOKEN=...                               # fine-grained: Contents, Pull requests and Issues read/write
+```
+
+- It polls every 2 minutes (`AUTOPILOT_WATCH_INTERVAL`), so it needs no public URL or webhook and stays free.
+- Each issue is handled once. To try again, start a run on it from the app.
+- The dashboard lists watched repos, every issue picked up, its state and its PR.
+- Comments never include secrets or local paths, and say plainly that they come from an automated agent.
+
+## Better fixes (Day 11)
+
+- **Several attempts, the verifier picks.** A run (or an eval: `autopilot eval --attempts 2`) can try up
+  to 3 times, each in a fresh sandbox. It stops at the first fix the verifier passes; otherwise it keeps
+  the attempt that passed the most checks. Tokens and time are summed over every attempt, so
+  comparisons stay honest, and the timeline shows where each attempt starts and which one was kept.
+- **Guardrails that fit the model.** Day 6 found that `gpt-oss-120b` never writes reply text, so the
+  "state your hypothesis" rules dead-ended. `read_file`, `search_code` and `edit_file` now take an
+  optional `reason` argument, which counts as the stated hypothesis or revised theory, and is shown
+  as the step's text in the app.
+
+### Small eval (Day 11, `evals/day11-smoke/`)
+
+Two easy cases on Groq (`openai/gpt-oss-120b`), up to 2 attempts each, against the same cases in Day 6:
+
+| Case | Day 6 (1 attempt) | Day 11 (up to 2) | Tokens, Day 6 to Day 11 |
+|---|---|---|---|
+| inflect-242 | verified, 15 steps | verified on attempt 1, 18 steps | 37k to 46k |
+| tabulate-267 | rejected (no source change) | **verified on attempt 2**, all 10 checks incl. hidden upstream tests | 69k to 134k (both attempts) |
+
+`tabulate-267` had never been resolved before (baseline or Day 6). Two cases are far too few to call
+this a rate change, and pass@2 costs up to twice the tokens of pass@1; the full eval is the real test:
+`autopilot eval --name day11 --provider groq --attempts 2` (a few cases a day on the free Groq tier;
+re-running the same name resumes it), then `autopilot compare evals/day6 evals/day11`.
+
 ## Layout
 
 ```
@@ -452,7 +519,9 @@ autopilot/
   compare.py     # before/after comparison of two evals -> evals/comparison.md
   pr_flow.py     # --from-run safety chain (replay, re-verify, publish), shared by CLI and API
   cli.py         # python -m autopilot.cli fix | eval | compare | serve | import-history | export-demo
-  server/        # Day 7 API: app, routes, worker, pipeline, SSE, SQLite models, security, demo export
+  ops.py         # `autopilot doctor` and `autopilot cleanup`
+  server/        # API: app, routes, worker, pipeline (attempts), SSE, SQLite models + migrations, security,
+                 # demo export, usage.py (token budgets), watcher.py (repo watcher), web.py (serves web/dist)
 data/                # SQLite index (gitignored)
 demo/featured.json   # runs included in the demo export
 cases/               # real bug cases with hidden upstream tests
@@ -476,3 +545,6 @@ docs/screenshots/    # README screenshots
 - [x] Day 6: fix failure patterns + results table
 - [x] Day 7: backend API, job queue, live streaming, demo export
 - [x] Day 8: web app (live runs, replay, evals, demo mode)
+- [x] Day 9: one command and one URL, sign-in link, `doctor`, packaging, CI, migrations, token budgets, run time limit, cleanup
+- [x] Day 10: repo watcher (labelled issue in, comment and verified PR out)
+- [x] Day 11: several attempts with the verifier picking, model-fit guardrails (full eval still to run)

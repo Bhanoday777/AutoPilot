@@ -93,7 +93,7 @@ def test_run_dir_is_recorded_before_the_job_can_crash(tmp_path: Path) -> None:
     folder = tmp_path / "runs" / "20261129-101501"
 
     def crash_after_folder(spec: JobSpec, on_event: Any, should_stop: Any, on_sandbox: Any,
-                           on_run_dir: Any) -> JobOutcome:
+                           on_run_dir: Any, **_: Any) -> JobOutcome:
         folder.mkdir(parents=True)
         (folder / "trajectory.json").write_text(json.dumps({"meta": {}, "steps": []}), encoding="utf-8")
         on_run_dir("runs/20261129-101501")

@@ -21,7 +21,8 @@ import { useRunStream } from "../lib/useRunStream";
 const SPEEDS = [1, 2, 4] as const;
 
 function RunTitle({ run }: { run: Run }) {
-  const caseQuery = useCase(run.source_type === "case" ? run.source : "");
+  const caseQuery = useCase(run.source_type === "case" && !run.title ? run.source : "");
+  if (run.title) return <>{sanitize(run.title)}</>;
   if (run.source_type === "case") {
     return <>{caseQuery.data ? sanitize(caseQuery.data.issue_title) : run.source}</>;
   }
@@ -183,7 +184,7 @@ function RunView({ run }: { run: Run }) {
   const announcement = latest ? `Step ${steps.length}: ${toolLabel(latest)}. ${outcome(latest).text}` : "";
 
   const waitingLabel = live && !stream.end && !finished
-    ? status === "queued" ? "Waiting in the queue…"
+    ? status === "queued" ? (stream.status?.waiting ?? run.waiting ?? "Waiting in the queue…")
       : cancelRequested ? "Stopping after this step…"
         : status === "running" ? `Working on step ${steps.length + 1}…` : undefined
     : undefined;
@@ -216,6 +217,9 @@ function RunView({ run }: { run: Run }) {
           <div><dt>Steps</dt><dd className="mono">{live ? steps.length : run.steps}<span className="faint">/{run.max_steps}</span></dd></div>
           <div><dt>LLM calls</dt><dd className="mono">{num(run.llm_calls)}</dd></div>
           <div><dt>Tokens</dt><dd className="mono">{num(run.prompt_tokens + run.completion_tokens)}</dd></div>
+          {(run.attempts ?? 1) > 1 ? (
+            <div><dt>Attempt</dt><dd className="mono">{stream.status?.attempt ?? run.attempt}<span className="faint">/{run.attempts}</span></dd></div>
+          ) : null}
           <div><dt>Model</dt><dd className="mono">{run.provider ? `${run.provider} ${run.model ?? ""}` : "–"}</dd></div>
         </dl>
         {cancel.error ? <p className="form-error" role="alert">{(cancel.error as Error).message}</p> : null}
@@ -273,7 +277,8 @@ function RunView({ run }: { run: Run }) {
                 setFollow(false);
                 select(p);
               }}
-              onToggle={toggle} live={live && !stream.end} waitingLabel={waitingLabel} follow={live && follow} />
+              onToggle={toggle} live={live && !stream.end} waitingLabel={waitingLabel} follow={live && follow}
+              attempts={run.attempts ?? 1} keptAttempt={finished && (run.attempts ?? 1) > 1 ? run.attempt : null} />
           ) : null}
           {!live && fetched.data && !fetched.data.length ? <p className="faint">This run has no recorded steps.</p> : null}
           {!live && steps.length > 1 ? (

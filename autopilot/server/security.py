@@ -16,16 +16,24 @@ from autopilot.server.redact import redact
 from autopilot.server.settings import Settings
 
 TOKEN_ENV = "AUTOPILOT_API_TOKEN"
+UNAUTHORIZED = f"Send 'Authorization: Bearer <{TOKEN_ENV}>' to use this endpoint."
+SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY"}
 log = logging.getLogger("autopilot.server")
+
+
+def token_ok(request: Request) -> bool:
+    """Whether the request carries the API token. Compared as bytes, so any header value is safe."""
+    expected = request.app.state.settings.token
+    scheme, _, given = request.headers.get("authorization", "").partition(" ")
+    if not expected or scheme.lower() != "bearer":
+        return False
+    return secrets.compare_digest(given.strip().encode("utf-8", "surrogateescape"), expected.encode("utf-8"))
 
 
 def require_token(request: Request) -> None:
     """FastAPI dependency: every POST route uses it."""
-    expected = request.app.state.settings.token
-    header = request.headers.get("authorization", "")
-    scheme, _, given = header.partition(" ")
-    if not expected or scheme.lower() != "bearer" or not secrets.compare_digest(given.strip(), expected):
-        raise APIError(401, "unauthorized", f"Send 'Authorization: Bearer <{TOKEN_ENV}>' to use this endpoint.")
+    if not token_ok(request):
+        raise APIError(401, "unauthorized", UNAUTHORIZED)
 
 
 class _BodyLimit(BaseHTTPMiddleware):
@@ -42,7 +50,10 @@ class _BodyLimit(BaseHTTPMiddleware):
             if len(body) > self.max_bytes:
                 return error_response(413, "payload_too_large", f"Request body over {self.max_bytes} bytes.")
         try:
-            return await call_next(request)
+            response = await call_next(request)
+            for name, value in SECURITY_HEADERS.items():
+                response.headers.setdefault(name, value)
+            return response
         except Exception as exc:  # noqa: BLE001 - answer here, inside CORS, and log one redacted line
             message = redact(f"{type(exc).__name__}: {exc}")
             log.error("unhandled error on %s %s: %s", request.method, request.url.path, message)

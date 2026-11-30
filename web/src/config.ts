@@ -2,7 +2,13 @@ import { useSyncExternalStore } from "react";
 
 /** Demo mode is a static, read-only build that reads web/public/demo. */
 export const DEMO = import.meta.env.MODE === "demo";
-export const DEFAULT_API_URL = "http://127.0.0.1:8000";
+/**
+ * Where the API is by default. Built, the app is served by the API itself (one URL), so it is this
+ * page's own origin; under the Vite dev server it is the local API on port 8000.
+ */
+export const DEFAULT_API_URL = import.meta.env.DEV || typeof window === "undefined"
+  ? "http://127.0.0.1:8000"
+  : window.location.origin;
 
 const KEY = { apiUrl: "autopilot.apiUrl", token: "autopilot.token", theme: "autopilot.theme" } as const;
 const CHANGED = "autopilot:settings";
@@ -65,6 +71,21 @@ export function saveConnection(apiUrl: string, token: string | null): boolean {
   if (token !== null) ok = writeKey(KEY.token, token.trim() || null) && ok;
   announce();
   return ok;
+}
+
+/**
+ * Signs in from a link like http://127.0.0.1:8000/#token=... (what `autopilot serve --open` opens).
+ * The fragment never reaches the server; it is stored, then removed from the address bar and history.
+ * Returns whether a token was taken.
+ */
+export function consumeTokenFromHash(): boolean {
+  if (DEMO) return false;
+  const match = window.location.hash.match(/^#token=([A-Za-z0-9_-]{20,200})$/);
+  if (!match) return false;
+  writeKey(KEY.token, match[1]!);
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  announce();
+  return true;
 }
 
 export function clearToken(): void {

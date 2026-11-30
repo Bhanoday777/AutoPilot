@@ -361,7 +361,7 @@ input::placeholder { color: var(--faint); }
 .change { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; white-space: nowrap; }
 .case-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); }
 .issue-body {
-  font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 560px; overflow: auto;
+  overflow-wrap: anywhere; max-height: 640px; overflow: auto;
   padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
 }
 
@@ -409,3 +409,33 @@ input::placeholder { color: var(--faint); }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .spin, .skeleton-line, .step-waiting .step-node { animation: none !important; }
 }
+
+/* ---- Day 9: run titles in lists, Markdown ------------------------------------------------------ */
+
+.cell-title { display: block; font-size: 13.5px; color: var(--muted); max-width: 52ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .cell-title { white-space: normal; } }
+
+.markdown { display: grid; gap: var(--s2); font-size: 15px; line-height: 1.5; max-width: 72ch; overflow-wrap: anywhere; }
+.markdown h3, .markdown h4, .markdown h5, .markdown h6 { font-size: 16px; margin: var(--s2) 0 0; }
+.markdown ul, .markdown ol { margin: 0; padding-left: 1.3em; }
+.markdown li + li { margin-top: 2px; }
+.markdown blockquote { margin: 0; padding-left: var(--s3); border-left: 3px solid var(--line-strong); color: var(--muted); }
+.markdown code { padding: 0 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; }
+.markdown .md-code { padding: 10px 12px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); }
+.markdown .md-code code { padding: 0; background: none; border: 0; }
+.issue-body .markdown { max-width: none; }
+.pr-body { padding: var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); max-height: 420px; overflow: auto; }
+
+/* ---- Day 10: repo watcher ---------------------------------------------------------------------- */
+
+.dash-watch { margin-top: var(--s5); display: grid; gap: var(--s2); }
+.dash-watch h2 { margin: 0; }
+.watch { display: grid; gap: var(--s2); }
+.watch-repos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); }
+
+/* ---- Day 11: attempts ---------------------------------------------------------------------------- */
+
+.attempt-divider { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: baseline; margin: var(--s3) 0 var(--s1) 44px; padding: var(--s1) 0; border-top: 1px dashed var(--line-strong); font-size: 14px; }
+.attempt-divider:first-child { margin-top: 0; }
+.attempt-name { font-weight: 600; }
+@media (max-width: 640px) { .attempt-divider { margin-left: 44px; } }

@@ -909,6 +909,50 @@
           }
         }
       }
+    },
+    "/api/usage": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Usage",
+        "description": "Tokens used per provider in the last 24 hours, against each one's daily budget (approximate).",
+        "operationId": "usage_api_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watch": {
+      "get": {
+        "tags": [
+          "watcher"
+        ],
+        "summary": "Watch",
+        "description": "The repo watcher: watched repos, the label it looks for, and the issues it picked up.",
+        "operationId": "watch_api_watch_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1144,6 +1188,13 @@
             "minimum": 1.0,
             "title": "Max Steps",
             "default": 25
+          },
+          "attempts": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Attempts",
+            "default": 1
           }
         },
         "additionalProperties": false,
@@ -1460,6 +1511,48 @@
         ],
         "title": "ProviderOut"
       },
+      "ProviderUsageOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tokens_24h": {
+            "type": "integer",
+            "title": "Tokens 24H"
+          },
+          "daily_budget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Budget"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "tokens_24h",
+          "daily_budget",
+          "remaining"
+        ],
+        "title": "ProviderUsageOut"
+      },
       "RunList": {
         "properties": {
           "items": {
@@ -1650,6 +1743,38 @@
           "cancel_requested": {
             "type": "boolean",
             "title": "Cancel Requested"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 1
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt",
+            "default": 1
           }
         },
         "type": "object",
@@ -1719,6 +1844,11 @@
           "ok": {
             "type": "boolean",
             "title": "Ok"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt",
+            "default": 1
           }
         },
         "type": "object",
@@ -1733,6 +1863,27 @@
           "ok"
         ],
         "title": "StepOut"
+      },
+      "UsageOut": {
+        "properties": {
+          "window_hours": {
+            "type": "integer",
+            "title": "Window Hours"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderUsageOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_hours",
+          "providers"
+        ],
+        "title": "UsageOut"
       },
       "VerificationOut": {
         "properties": {
@@ -1764,6 +1915,166 @@
           "checks"
         ],
         "title": "VerificationOut"
+      },
+      "WatchOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "interval_seconds": {
+            "type": "integer",
+            "title": "Interval Seconds"
+          },
+          "last_poll": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Poll"
+          },
+          "repos": {
+            "items": {
+              "$ref": "#/components/schemas/WatchedRepoOut"
+            },
+            "type": "array",
+            "title": "Repos"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/WatchedIssueOut"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "running",
+          "label",
+          "interval_seconds",
+          "last_poll",
+          "repos",
+          "issues"
+        ],
+        "title": "WatchOut"
+      },
+      "WatchedIssueOut": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "issue_url": {
+            "type": "string",
+            "title": "Issue Url"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "pr_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Url"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "number",
+          "title",
+          "issue_url",
+          "run_id",
+          "state",
+          "pr_url",
+          "detail",
+          "updated_at"
+        ],
+        "title": "WatchedIssueOut"
+      },
+      "WatchedRepoOut": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "auto_pr": {
+            "type": "boolean",
+            "title": "Auto Pr"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "auto_pr",
+          "error"
+        ],
+        "title": "WatchedRepoOut"
       }
     }
   }
