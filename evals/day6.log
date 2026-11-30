@@ -1,0 +1,1087 @@
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+[1/12] boltons-393 (hard)
+───────────────────────────────────────────────────── boltons-393 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=research ✓  1108+48 tok
+[ 2/25] groq       read_file    line_end=1380 line_start=1300 path=boltons/iterutils.py ✓  1444+49 tok
+[ 3/25] groq       read_file    line_end=1500 line_start=1380 path=boltons/iterutils.py ✓  2609+56 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[ 4/25] groq       search_code  max_results=20 path= pattern=def remap ✓  4040+44 tok
+[llm] groq: pacing 59.4s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=1080 line_start=1000 path=boltons/iterutils.py ✓  4104+48 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[ 6/25] groq       search_code  path=boltons/iterutils.py pattern=registry ✓  4872+56 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[ 7/25] groq       read_file    line_end=1220 line_start=1160 path=boltons/iterutils.py ✗  3851+43 tok
+[llm] groq (openai/gpt-oss-120b) attempt 1: BadRequestError: Error code: 400 - Failed to parse tool call arguments as JSON -> falling through to next provider
+    -> provider error (rejected, 7 steps)
+All providers failed. Results so far are saved in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6.
+Resume later with the same name: python -m autopilot.cli eval --name day6
+                                                      Eval: day6                                                       
+
+Resolved 0/0 (0%) · 1 excluded (provider error: 1) · pass@1                                                            
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                             
+ case         repo             difficulty  verdict   failure category  steps  tokens  time   
+ ─────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393  mahmoud/boltons  hard        rejected  provider error    7      22,372  4m 04s 
+                                                                                             
+
+Totals and averages                                                                                                    
+
+                                                                              
+ scope          cases  steps  tokens  time    avg steps  avg tokens  avg time 
+ ──────────────────────────────────────────────────────────────────────────── 
+ all runs       1      7      22,372  4m 04s  7.0        22,372      4m 04s   
+ resolved only  0      -      -       -       -          -           -        
+                                                                              
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ provider error (excluded)  1     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                      
+ difficulty  resolved 
+ ──────────────────── 
+                      
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+[1/12] boltons-393 (hard)
+───────────────────────────────────────────────────── boltons-393 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=research ✓  1108+48 tok
+[ 2/25] groq       read_file    line_end=1400 line_start=1300 path=boltons/iterutils.py ✓  1444+49 tok
+[llm] groq (openai/gpt-oss-120b) attempt 1: APIConnectionError: Connection error. -> retrying in 2s
+[llm] groq: pacing 56.5s to stay under its free-tier limits
+[ 3/25] groq       search_code  file_glob=*.py path=boltons pattern=def remap ✓  2780+45 tok
+[llm] groq: pacing 0.7s to stay under its free-tier limits
+[ 4/25] groq       read_file    line_end=1080 line_start=1000 path=boltons/iterutils.py ✓  2848+49 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[ 5/25] groq       search_code  path=boltons/iterutils.py pattern=registry ✓  3909+105 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[ 6/25] groq       read_file    line_end=1220 line_start=1160 path=boltons/iterutils.py ✓  3709+47 tok
+[ 7/25] groq       search_code  path=boltons/iterutils.py pattern=def research ✗  3274+37 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[ 8/25] groq       create_file  content=import boltons.iterutils⏎⏎def test_resea… path=tests/test_autopilot_repro.py ✓ 
+3369+367 tok
+[ 9/25] groq       run_tests    target=tests/test_autopilot_repro.py ✓  2727+33 tok
+[llm] groq: pacing 57.2s to stay under its free-tier limits
+[10/25] groq       edit_file    new_str=    assert boltons.iterutils.research(⏎ … old_str=    assert 
+boltons.iterutils.res… ✓  2722+725 tok
+[11/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  2325+45 tok
+[llm] groq: pacing 56.5s to stay under its free-tier limits
+[12/25] groq       read_file    line_end=1000 line_start=800 path=boltons/iterutils.py ✓  2432+85 tok
+[llm] groq: pacing 1.7s to stay under its free-tier limits
+[13/25] groq       read_file    line_end=1300 line_start=1190 path=boltons/iterutils.py ✓  3639+44 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[14/25] groq       search_code  path=boltons/iterutils.py pattern=def research ✓  5025+37 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[llm] groq: quota exhausted (retry in 1426s) -> next provider
+    -> provider error (rejected, 14 steps)
+All providers report their daily quota exhausted. Results so far are saved in 
+C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6.
+Resume later with the same name: python -m autopilot.cli eval --name day6 --provider groq
+                                                      Eval: day6                                                       
+
+Resolved 0/0 (0%) · 1 excluded (provider error: 1) · pass@1                                                            
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                             
+ case         repo             difficulty  verdict   failure category  steps  tokens  time   
+ ─────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393  mahmoud/boltons  hard        rejected  provider error    14     43,027  8m 03s 
+                                                                                             
+
+Totals and averages                                                                                                    
+
+                                                                              
+ scope          cases  steps  tokens  time    avg steps  avg tokens  avg time 
+ ──────────────────────────────────────────────────────────────────────────── 
+ all runs       1      14     43,027  8m 03s  14.0       43,027      8m 03s   
+ resolved only  0      -      -       -       -          -           -        
+                                                                              
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ provider error (excluded)  1     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                      
+ difficulty  resolved 
+ ──────────────────── 
+                      
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+[1/12] boltons-393 (hard)
+───────────────────────────────────────────────────── boltons-393 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=research ✓  1108+48 tok
+[ 2/25] groq       read_file    line_end=1380 line_start=1320 path=boltons/iterutils.py ✓  1444+49 tok
+[ 3/25] groq       read_file    line_end=1440 line_start=1380 path=boltons/iterutils.py ✓  2375+51 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[ 4/25] groq       search_code  file_glob=*.py path= pattern=def remap ✓  3103+190 tok
+[llm] groq: pacing 0.5s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=1100 line_start=1050 path=boltons/iterutils.py ✓  3169+49 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[ 6/25] groq       search_code  path=boltons/iterutils.py pattern=registry ✓  3675+69 tok
+[llm] groq: pacing 0.3s to stay under its free-tier limits
+[ 7/25] groq       read_file    line_end=1220 line_start=1160 path=boltons/iterutils.py ✗  2888+60 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[llm] groq: invalid tool call -> retrying with a correction (1)
+[ 8/25] groq       search_code  path= pattern=def research ✗  2393+45 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[ 9/25] groq       create_file  content=import boltons.iterutils⏎⏎def test_resea… path=tests/test_autopilot_repro.py ✓ 
+2459+371 tok
+[10/25] groq       run_tests    target=tests/test_autopilot_repro.py ✓  2070+32 tok
+[llm] groq: pacing 54.7s to stay under its free-tier limits
+[11/25] groq       edit_file    new_str=    assert boltons.iterutils.research(⏎ … old_str=    assert 
+boltons.iterutils.res… ✓  2065+507 tok
+[12/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  2391+50 tok
+[llm] groq: pacing 56.1s to stay under its free-tier limits
+[13/25] groq       read_file    line_end=1500 line_start=1400 path=boltons/iterutils.py ✓  2498+99 tok
+[llm] groq: pacing 1.4s to stay under its free-tier limits
+[14/25] groq       search_code  path=boltons/iterutils.py pattern=def research ✓  3468+43 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[15/25] groq       read_file    line_end=1380 line_start=1330 path=boltons/iterutils.py ✓  3527+44 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[16/25] groq       read_file    line_end=1500 line_start=1380 path=boltons/iterutils.py ✓  4053+50 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[17/25] groq       search_code  path=boltons/iterutils.py pattern=def remap ✓  5349+42 tok
+[llm] groq: pacing 56.8s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=1150 line_start=1050 path=boltons/iterutils.py ✓  4178+80 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[19/25] groq       search_code  path=boltons/iterutils.py pattern=def default_enter ✗  5747+167 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[20/25] groq       search_code  path=boltons/iterutils.py pattern=def research ✗  5040+98 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[21/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✗  3764+55 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[22/25] groq       list_files   max_depth=2 path= ✗  3862+47 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[23/25] groq       run_tests    target= ✗  2465+39 tok
+[llm] groq: pacing 53.1s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=1400 line_start=1300 path=boltons/iterutils.py ✓  2580+61 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[25/25] groq       search_code  path=boltons/iterutils.py pattern=def remap ✓  3856+494 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[2/12] cachetools-405 (easy)
+─────────────────────────────────────────────────── cachetools-405 ────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=class Cache ✓  1627+49 tok
+[ 2/25] groq       read_file    line_end=200 line_start=1 path=src/cachetools/__init__.py ✓  1861+56 tok
+[ 3/25] groq       edit_file    new_str=    def __setitem__(self, key, value):⏎ … old_str=    def __setitem__(self, 
+key, v… ✗  3049+586 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[ 4/25] groq       create_file  content=import pytest⏎from cachetools import LRU… path=tests/test_autopilot_repro.py ✓ 
+3623+269 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[ 5/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  3793+33 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[ 6/25] groq       read_file    line_end=100 line_start=70 path=src/cachetools/__init__.py ✓  3801+86 tok
+[ 7/25] groq       read_file    line_end=120 line_start=70 path=src/cachetools/__init__.py ✓  3108+251 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[ 8/25] groq       edit_file    new_str=    def __setitem__(self, key, value):⏎ … old_str=    def __setitem__(self, 
+key, v… ✓  3248+708 tok
+[llm] groq: pacing 57.8s to stay under its free-tier limits
+[ 9/25] groq       run_tests    target= ✗  3894+37 tok
+[llm] groq: pacing 53.9s to stay under its free-tier limits
+[10/25] groq       search_code  max_results=20 path= pattern=def popitem ✓  4948+820 tok
+[llm] groq: pacing 56.9s to stay under its free-tier limits
+[11/25] groq       read_file    line_end=210 line_start=150 path=src/cachetools/__init__.py ✓  4705+395 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[12/25] groq       read_file    line_end=250 line_start=190 path=src/cachetools/__init__.py ✓  4762+410 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[13/25] groq       search_code  path= pattern=class Cache ✓  4773+34 tok
+[llm] groq: pacing 58.5s to stay under its free-tier limits
+[14/25] groq       read_file    line_end=120 line_start=1 path=src/cachetools/__init__.py ✓  3878+47 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[15/25] groq       run_tests    target= ✗  4965+140 tok
+[llm] groq: pacing 51.8s to stay under its free-tier limits
+[16/25] groq       read_file    line_end=340 line_start=200 path=tests/__init__.py ✓  5543+163 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[17/25] groq       search_code  path=src/cachetools/__init__.py pattern=def popitem ✓  6313+233 tok
+[llm] groq: pacing 57.7s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=210 line_start=150 path=src/cachetools/__init__.py ✓  6157+207 tok
+[llm] groq: pacing 56.0s to stay under its free-tier limits
+[19/25] groq       search_code  path=src/cachetools/__init__.py pattern=def __setitem__ ✓  5719+49 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=120 line_start=60 path=src/cachetools/__init__.py ✓  4762+59 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[21/25] groq       run_tests    target= ✗  4127+104 tok
+[llm] groq: pacing 53.6s to stay under its free-tier limits
+[22/25] groq       search_code  path=src/cachetools/__init__.py pattern=def popitem ✓  5278+393 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=210 line_start=150 path=src/cachetools/__init__.py ✓  4745+288 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=300 line_start=230 path=tests/__init__.py ✓  5304+160 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=130 line_start=60 path=src/cachetools/__init__.py ✓  5549+215 tok
+    -> fix breaks existing tests (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[3/12] cachetools-423 (medium)
+─────────────────────────────────────────────────── cachetools-423 ────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=RRCache ✓  1540+49 tok
+[ 2/25] groq       read_file    line_end=420 line_start=300 path=src/cachetools/__init__.py ✓  1881+54 tok
+[ 3/25] groq       edit_file    new_str=    def popitem(self):⏎        """Remove… old_str=    def popitem(self):⏎      
+"… ✗  3173+336 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[ 4/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  3528+139 tok
+[llm] groq: pacing 0.3s to stay under its free-tier limits
+[ 5/25] groq       create_file  content=import pytest⏎from cachetools import RRC… path=tests/test_autopilot_repro.py ✓ 
+3591+218 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[ 6/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  3425+41 tok
+[ 7/25] groq       read_file    line_end=420 line_start=300 path=src/cachetools/__init__.py ✓  2344+62 tok
+[llm] groq: pacing 56.2s to stay under its free-tier limits
+[ 8/25] groq       edit_file    new_str=    def popitem(self):⏎        """Remove… old_str=    def popitem(self):⏎      
+"… ✓  3386+387 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[ 9/25] groq       run_tests    target=tests/test_autopilot_repro.py ✓  3704+39 tok
+[llm] groq: pacing 58.5s to stay under its free-tier limits
+[10/25] groq       run_tests    target= ✓  3667+25 tok
+[llm] groq: pacing 52.4s to stay under its free-tier limits
+[llm] groq: quota exhausted (retry in 798s) -> next provider
+    -> resolved (verified, 10 steps)
+Pausing 60s between cases (free-tier quota)…
+[4/12] emoji-117 (medium)
+────────────────────────────────────────────────────── emoji-117 ──────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=emoji_lis ✓  898+50 tok
+[ 2/25] groq       read_file    line_end=200 line_start=1 path=emoji/core.py ✓  1129+46 tok
+[llm] groq: quota exhausted (retry in 476s) -> next provider
+    -> provider error (rejected, 2 steps)
+All providers report their daily quota exhausted. Results so far are saved in 
+C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6.
+Resume later with the same name: python -m autopilot.cli eval --name day6 --provider groq
+                                                      Eval: day6                                                       
+
+Resolved 1/3 (33%) · 1 excluded (provider error: 1) · pass@1                                                           
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                                           
+ case            repo             difficulty  verdict   failure category           steps  tokens   time    
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393     mahmoud/boltons  hard        rejected  no source change           25     82,367   17m 04s 
+ cachetools-405  tkem/cachetools  easy        rejected  fix breaks existing tests  25     115,324  21m 03s 
+ cachetools-423  tkem/cachetools  medium      verified  resolved                   10     31,589   6m 03s  
+ emoji-117       carpedm20/emoji  medium      rejected  provider error             2      2,123    0m 02s  
+                                                                                                           
+
+Totals and averages                                                                                                    
+
+                                                                                
+ scope          cases  steps  tokens   time     avg steps  avg tokens  avg time 
+ ────────────────────────────────────────────────────────────────────────────── 
+ all runs       4      62     231,403  44m 12s  15.5       57,851      11m 03s  
+ resolved only  1      10     31,589   6m 03s   10.0       31,589      6m 03s   
+                                                                                
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ resolved                   1     
+ fix breaks existing tests  1     
+ no source change           1     
+ provider error (excluded)  1     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                        
+ difficulty  resolved   
+ ────────────────────── 
+ easy        0/1 (0%)   
+ medium      1/1 (100%) 
+ hard        0/1 (0%)   
+                        
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+Resuming 'day6': 3 case(s) already done, 9 to run.
+[1/9] emoji-117 (medium)
+────────────────────────────────────────────────────── emoji-117 ──────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=emoji_lis ✓  898+50 tok
+[ 2/25] groq       read_file    line_end=200 line_start=1 path=emoji/core.py ✓  1129+46 tok
+[ 3/25] groq       search_code  max_results=20 path= pattern=SCOTLAND ✓  2672+262 tok
+[llm] groq: pacing 54.1s to stay under its free-tier limits
+[ 4/25] groq       search_code  file_glob=*.py path= pattern=UNICODE_EMOJI ✓  2716+122 tok
+[ 5/25] groq       read_file    line_end=5230 line_start=5200 path=emoji/unicode_codes.py ✓  3116+45 tok
+[llm] groq: pacing 51.3s to stay under its free-tier limits
+[ 6/25] groq       search_code  path=emoji/unicode_codes.py pattern=Scotland ✓  3260+46 tok
+[llm] groq: pacing 5.4s to stay under its free-tier limits
+[ 7/25] groq       search_code  path= pattern=emoji_lis ✗  1852+34 tok
+[llm] groq: pacing 51.4s to stay under its free-tier limits
+[ 8/25] groq       search_code  path= pattern=lis( ✗  1960+38 tok
+[ 9/25] groq       read_file    line_end=200 line_start=1 path=emoji/core.py ✗  1754+110 tok
+[llm] groq: pacing 3.5s to stay under its free-tier limits
+[10/25] groq       search_code  path= pattern=emoji_lis ✗  1561+66 tok
+[llm] groq: pacing 51.9s to stay under its free-tier limits
+[11/25] groq       read_file    line_end=400 line_start=1 path=emoji/core.py ✗  1624+99 tok
+[llm] groq: pacing 0.7s to stay under its free-tier limits
+[12/25] groq       search_code  path= pattern=def emoji_lis ✗  1670+88 tok
+[llm] groq: pacing 4.6s to stay under its free-tier limits
+[13/25] groq       read_file    line_end=400 line_start=1 path=emoji/core.py ✗  1709+96 tok
+[llm] groq: pacing 54.0s to stay under its free-tier limits
+[14/25] groq       run_tests    target= ✓  1785+118 tok
+[llm] groq: pacing 3.5s to stay under its free-tier limits
+[15/25] groq       list_files   max_depth=2 path= ✓  1752+107 tok
+[llm] groq: pacing 53.8s to stay under its free-tier limits
+[16/25] groq       read_file    line_end=400 line_start=1 path=emoji/core.py ✓  1922+68 tok
+[llm] groq: pacing 4.6s to stay under its free-tier limits
+[17/25] groq       search_code  path=emoji/unicode_codes.py pattern=Scotland ✓  3394+200 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=350 line_start=250 path=emoji/unicode_codes.py ✓  3412+123 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[19/25] groq       search_code  path=emoji/unicode_codes.py pattern=UNICODE_EMOJI ✓  6302+98 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[20/25] groq       search_code  path=emoji/unicode_codes.py pattern=\U0001F3F4 ✓  6224+288 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[21/25] groq       search_code  path=emoji pattern=emoji_lis ✗  4786+81 tok
+[llm] groq: pacing 57.6s to stay under its free-tier limits
+[22/25] groq       search_code  path=emoji pattern=def emoji ✗  4851+75 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=200 line_start=1 path=emoji/core.py ✗  2157+57 tok
+[24/25] groq       read_file    line_end=400 line_start=1 path=emoji/core.py ✗  2165+56 tok
+[llm] groq: pacing 57.1s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=200 line_start=1 path=emoji/core.py ✗  2242+65 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[2/9] humanize-333 (easy)
+──────────────────────────────────────────────────── humanize-333 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=naturaldelta ✓  1073+50 tok
+[ 2/25] groq       read_file    line_end=200 line_start=80 path=src/humanize/time.py ✓  1676+46 tok
+[ 3/25] groq       search_code  path=tests pattern=nan ✓  3010+191 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[ 4/25] groq       search_code  path=tests pattern=naturaldelta( ✓  3279+133 tok
+[ 5/25] groq       edit_file    new_str=            except (ValueError, TypeErro… old_str=            except 
+(ValueError, … ✗  3661+231 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[ 6/25] groq       create_file  content=import humanize⏎⏎def test_naturaldelta_i… path=tests/test_autopilot_repro.py ✓ 
+3325+309 tok
+[ 7/25] groq       run_tests    path=tests/test_autopilot_repro.py ✗  2119+45 tok
+[llm] groq: pacing 56.1s to stay under its free-tier limits
+[ 8/25] groq       read_file    line_end=120 line_start=1 path=tests/test_time.py ✓  2391+101 tok
+[llm] groq: pacing 0.9s to stay under its free-tier limits
+[ 9/25] groq       read_file    line_end=200 line_start=120 path=src/humanize/time.py ✓  3663+52 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[10/25] groq       git_diff      ✓  4455+38 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[11/25] groq       read_file    line_end=160 line_start=145 path=src/humanize/time.py ✓  4573+67 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[12/25] groq       edit_file    new_str=            except (ValueError, TypeErro… old_str=            except 
+(ValueError, … ✗  4378+75 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[13/25] groq       read_file    line_end=156 line_start=148 path=src/humanize/time.py ✓  2907+69 tok
+[14/25] groq       edit_file    new_str=        except (ValueError, TypeError, O… old_str=        except (ValueError, 
+Type… ✗  2216+197 tok
+[llm] groq: pacing 57.8s to stay under its free-tier limits
+[15/25] groq       read_file    line_end=160 line_start=140 path=src/humanize/time.py ✓  2209+76 tok
+[llm] groq: pacing 0.2s to stay under its free-tier limits
+[16/25] groq       search_code  path=src/humanize/time.py pattern=except (ValueError, TypeError): ✓  2321+88 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[17/25] groq       edit_file    new_str=            except (ValueError, TypeErro… old_str=            except 
+(ValueError, … ✗  2356+343 tok
+[18/25] groq       read_file    line_end=156 line_start=148 path=src/humanize/time.py ✗  2294+139 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[19/25] groq       read_file    line_end=156 line_start=148 path=src/humanize/time.py ✗  2359+133 tok
+[llm] groq: pacing 0.2s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=250 line_start=1 path=src/humanize/time.py ✗  2162+66 tok
+[llm] groq: pacing 57.6s to stay under its free-tier limits
+[21/25] groq       read_file    line_end=250 line_start=1 path=src/humanize/time.py ✗  2259+60 tok
+[llm] groq: pacing 0.7s to stay under its free-tier limits
+[22/25] groq       read_file    line_end=150 line_start=140 path=src/humanize/time.py ✗  2341+101 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=200 line_start=1 path=src/humanize/time.py ✗  2430+107 tok
+[llm] groq: pacing 1.4s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=200 line_start=120 path=src/humanize/time.py ✗  2506+69 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=170 line_start=130 path=src/humanize/time.py ✗  2528+68 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[3/9] inflect-242 (easy)
+───────────────────────────────────────────────────── inflect-242 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=number_to_words ✓  1189+50 tok
+[ 2/25] groq       search_code  file_glob=*.py path= pattern=tenfn ✓  2038+48 tok
+[ 3/25] groq       read_file    line_end=3715 line_start=3670 path=inflect/__init__.py ✓  2465+50 tok
+[llm] groq: pacing 56.1s to stay under its free-tier limits
+[ 4/25] groq       search_code  file_glob=*.py path= pattern=mill = ✓  3105+39 tok
+[ 5/25] groq       read_file    line_end=1950 line_start=1920 path=inflect/__init__.py ✓  3154+44 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[ 6/25] groq       search_code  file_glob=*.py path= pattern=def number_to_words ✓  2653+47 tok
+[llm] groq: pacing 0.1s to stay under its free-tier limits
+[ 7/25] groq       read_file    line_end=3860 line_start=3800 path=inflect/__init__.py ✗  2330+52 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[ 8/25] groq       search_code  file_glob=*.py path= pattern=NumOutOfRangeError ✗  1863+89 tok
+[ 9/25] groq       create_file  content=import pytest⏎import inflect⏎from inflec… path=tests/test_autopilot_repro.py ✓ 
+2015+147 tok
+[10/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  1871+32 tok
+[llm] groq: pacing 55.1s to stay under its free-tier limits
+[11/25] groq       read_file    line_end=3710 line_start=3670 path=inflect/__init__.py ✓  2181+71 tok
+[llm] groq: pacing 0.4s to stay under its free-tier limits
+[12/25] groq       edit_file    new_str=        return f"{teen[units]}" + self.m… old_str=        return 
+f"{teen[units]}{m… ✓  2738+169 tok
+[llm] groq: pacing 57.3s to stay under its free-tier limits
+[13/25] groq       run_tests    target=tests/test_autopilot_repro.py ✓  2861+77 tok
+[14/25] groq       run_tests    target= ✓  2847+25 tok
+[llm] groq: pacing 53.6s to stay under its free-tier limits
+    The issue was caused by `tenfn` directly indexing the `mill` list for teen numbers, which raised an `IndexError` 
+for out‑of‑range magnitudes instead of the documented `NumOutOfRangeError`.  **Root cause** `inflect/__init__.py:3694` 
+used `mill[mindex]` without bounds checking, bypassing the `millfn` 
+[15/25] groq       (text only)   ✓  2609+222 tok
+    -> resolved (verified, 15 steps)
+Pausing 60s between cases (free-tier quota)…
+[4/9] more-itertools-1304 (medium)
+───────────────────────────────────────────────── more-itertools-1304 ─────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=ichunked ✓  1155+50 tok
+[ 2/25] groq       read_file    line_end=3730 line_start=3690 path=more_itertools/more.py ✓  1498+44 tok
+[ 3/25] groq       search_code  path= pattern=def chunked ✓  2073+89 tok
+[ 4/25] groq       read_file    line_end=260 line_start=210 path=more_itertools/more.py ✓  2188+48 tok
+[llm] groq: pacing 57.4s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=4560 line_start=4520 path=tests/test_more.py ✓  2864+199 tok
+[llm] groq: pacing 0.5s to stay under its free-tier limits
+[ 6/25] groq       edit_file    new_str=def ichunked(iterable, n):⏎    """Break … old_str=def ichunked(iterable, n):⏎  
+"… ✗  3109+986 tok
+[llm] groq: pacing 54.8s to stay under its free-tier limits
+[ 7/25] groq       search_code  path=more_itertools pattern=ichunked ✓  3560+197 tok
+[llm] groq: pacing 3.5s to stay under its free-tier limits
+[ 8/25] groq       read_file    line_end=3730 line_start=3680 path=more_itertools/more.py ✗  3653+52 tok
+[llm] groq: pacing 53.8s to stay under its free-tier limits
+[ 9/25] groq       read_file    line_end=3730 line_start=3690 path=more_itertools/more.py ✗  3187+180 tok
+[llm] groq: pacing 3.6s to stay under its free-tier limits
+[10/25] groq       read_file    line_end=3730 line_start=3690 path=more_itertools/more.py ✗  2790+151 tok
+[llm] groq: pacing 53.1s to stay under its free-tier limits
+[11/25] groq       create_file  content=import pytest⏎from more_itertools import… path=tests/test_autopilot_repro.py ✓ 
+1971+359 tok
+[llm] groq: pacing 3.4s to stay under its free-tier limits
+[12/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  1981+32 tok
+[llm] groq: pacing 53.2s to stay under its free-tier limits
+[13/25] groq       read_file    line_end=3740 line_start=3680 path=more_itertools/more.py ✓  2096+62 tok
+[llm] groq: pacing 3.8s to stay under its free-tier limits
+[14/25] groq       search_code  path=more_itertools pattern=def chunked ✓  2850+52 tok
+[llm] groq: pacing 54.1s to stay under its free-tier limits
+[15/25] groq       read_file    line_end=260 line_start=200 path=more_itertools/more.py ✓  2919+61 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[16/25] groq       search_code  path=more_itertools pattern=def take ✓  3625+103 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[17/25] groq       create_file  content=import pytest⏎from more_itertools.more i… path=tests/test_autopilot_repro.py ✗ 
+3588+426 tok
+[llm] groq: pacing 56.5s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✓  2962+49 tok
+[llm] groq: pacing 2.1s to stay under its free-tier limits
+[19/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  3058+60 tok
+[llm] groq: pacing 55.2s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=3760 line_start=3680 path=more_itertools/more.py ✓  2498+62 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[21/25] groq       read_file    line_end=380 line_start=340 path=more_itertools/more.py ✓  3449+61 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[22/25] groq       search_code  path=more_itertools pattern=def chunked ✓  3881+52 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=260 line_start=200 path=more_itertools/more.py ✓  3918+63 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=3735 line_start=3695 path=more_itertools/more.py ✓  4615+327 tok
+[llm] groq: pacing 57.8s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=3728 line_start=3698 path=more_itertools/more.py ✓  4266+334 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[5/9] parse-220 (hard)
+────────────────────────────────────────────────────── parse-220 ──────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=parse ✓  1121+48 tok
+[ 2/25] groq       search_code  file_glob=*.py path= pattern=extract_format ✓  1918+37 tok
+[ 3/25] groq       read_file    line_end=420 line_start=300 path=parse.py ✓  2006+41 tok
+[llm] groq: pacing 57.4s to stay under its free-tier limits
+[ 4/25] groq       search_code  path=parse.py pattern=_handle_field ✓  3468+176 tok
+[llm] groq: pacing 0.6s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=720 line_start=630 path=parse.py ✓  3522+41 tok
+[llm] groq: pacing 57.3s to stay under its free-tier limits
+[llm] groq: quota exhausted (retry in 1226s) -> next provider
+    -> provider error (rejected, 5 steps)
+All providers report their daily quota exhausted. Results so far are saved in 
+C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6.
+Resume later with the same name: python -m autopilot.cli eval --name day6 --provider groq
+                                                      Eval: day6                                                       
+
+Resolved 2/7 (29%) · 1 excluded (provider error: 1) · pass@1                                                           
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                                                       
+ case                 repo                     difficulty  verdict   failure category          steps  tokens   time    
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393          mahmoud/boltons          hard        rejected  no source change          25     82,367   17m 04s 
+ cachetools-405       tkem/cachetools          easy        rejected  fix breaks existing       25     115,324  21m 03s 
+                                                                     tests                                             
+ cachetools-423       tkem/cachetools          medium      verified  resolved                  10     31,589   6m 03s  
+ emoji-117            carpedm20/emoji          medium      rejected  no source change          25     69,351   13m 08s 
+ humanize-333         python-humanize/humani…  easy        rejected  no source change          25     71,345   13m 08s 
+ inflect-242          jaraco/inflect           easy        verified  resolved                  15     37,081   6m 05s  
+ more-itertools-1304  more-itertools/more-it…  medium      rejected  no source change          25     77,853   15m 05s 
+ parse-220            r1chardj0n3s/parse       hard        rejected  provider error            5      12,378   2m 01s  
+                                                                                                                       
+
+Totals and averages                                                                                                    
+
+                                                                                
+ scope          cases  steps  tokens   time     avg steps  avg tokens  avg time 
+ ────────────────────────────────────────────────────────────────────────────── 
+ all runs       8      155    497,288  93m 38s  19.4       62,161      11m 42s  
+ resolved only  2      25     68,670   12m 08s  12.5       34,335      6m 04s   
+                                                                                
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ resolved                   2     
+ fix breaks existing tests  1     
+ no source change           4     
+ provider error (excluded)  1     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                       
+ difficulty  resolved  
+ ───────────────────── 
+ easy        1/3 (33%) 
+ medium      1/3 (33%) 
+ hard        0/1 (0%)  
+                       
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+Resuming 'day6': 7 case(s) already done, 5 to run.
+[1/5] parse-220 (hard)
+────────────────────────────────────────────────────── parse-220 ──────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=parse ✓  1121+48 tok
+[ 2/25] groq       search_code  file_glob=*.py path= pattern=extract_format ✓  1918+37 tok
+[ 3/25] groq       read_file    line_end=420 line_start=300 path=parse.py ✓  2006+41 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[ 4/25] groq       search_code  file_glob=*.py path= pattern=_handle_field ✓  3468+258 tok
+[llm] groq: pacing 0.4s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=720 line_start=620 path=parse.py ✓  3534+41 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[ 6/25] groq       edit_file    new_str=def extract_format(format, extra_types):… old_str=def extract_format(format, 
+extra… ✗  4083+1979 tok
+[llm] groq: pacing 55.3s to stay under its free-tier limits
+[ 7/25] groq       search_code  file_glob=*.py path= pattern=def parse ✓  5111+99 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[ 8/25] groq       create_file  content=import pytest⏎from parse import parse⏎⏎d… path=tests/test_autopilot_repro.py ✓ 
+3944+217 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[ 9/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  4027+32 tok
+[llm] groq: pacing 57.8s to stay under its free-tier limits
+[10/25] groq       read_file    line_end=460 line_start=350 path=parse.py ✓  3053+200 tok
+[llm] groq: rate limited -> waiting 5.0s (1/6)
+[llm] groq: pacing 54.9s to stay under its free-tier limits
+[11/25] groq       search_code  file_glob=*.py path= pattern=grouping ✓  3354+174 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[12/25] groq       read_file    line_end=380 line_start=300 path=parse.py ✓  3307+179 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[13/25] groq       read_file    line_end=720 line_start=620 path=parse.py ✓  4301+317 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[14/25] groq       search_code  file_glob=*.py path= pattern='d' ✓  5404+644 tok
+[llm] groq: pacing 55.5s to stay under its free-tier limits
+[15/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✓  4193+45 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[16/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  4210+37 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[17/25] groq       read_file    line_end=460 line_start=350 path=parse.py ✓  3490+57 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=720 line_start=620 path=parse.py ✓  3549+217 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[19/25] groq       search_code  file_glob=*.py path= pattern=ALLOWED_TYPES ✓  4876+145 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=360 line_start=340 path=parse.py ✓  4884+87 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[21/25] groq       search_code  file_glob=*.py path= pattern=parse( ✓  5004+450 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[22/25] groq       read_file    line_end=460 line_start=340 path=parse.py ✓  4514+74 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✗  4672+50 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✗  4714+49 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✗  4484+58 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[2/5] semver-484 (medium)
+───────────────────────────────────────────────────── semver-484 ──────────────────────────────────────────────────────
+[ 1/25] groq       list_files   max_depth=2 path= ✓  1174+40 tok
+[ 2/25] groq       search_code  file_glob=*.py path= pattern=next_version ✓  1735+48 tok
+[ 3/25] groq       read_file    line_end=560 line_start=460 path=src/semver/version.py ✓  1986+42 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[ 4/25] groq       search_code  path=src/semver pattern=def bump_prerelease ✓  3269+41 tok
+[ 5/25] groq       read_file    line_end=420 line_start=340 path=src/semver/version.py ✓  3341+45 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[ 6/25] groq       search_code  path=src/semver pattern=_increment_prerelease ✓  3805+356 tok
+[llm] groq: pacing 35.5s to stay under its free-tier limits
+[ 7/25] groq       read_file    line_end=340 line_start=260 path=src/semver/version.py ✗  3707+46 tok
+[ 8/25] groq       read_file    line_end=340 line_start=260 path=src/semver/version.py ✗  2593+101 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[ 9/25] groq       search_code  path=src/semver pattern=def next_version ✗  2725+94 tok
+[llm] groq: pacing 0.1s to stay under its free-tier limits
+[10/25] groq       run_tests    target=-q ✓  1901+113 tok
+[llm] groq: pacing 57.2s to stay under its free-tier limits
+[11/25] groq       create_file  content=import pytest⏎import semver⏎⏎def test_pr… path=tests/test_autopilot_repro.py ✓ 
+1868+212 tok
+[12/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  1962+33 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[13/25] groq       search_code  path=src/semver pattern=prerelease ✓  2113+60 tok
+[llm] groq: pacing 0.7s to stay under its free-tier limits
+[14/25] groq       search_code  path=src/semver pattern=next_version ✓  2773+43 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[15/25] groq       read_file    line_end=560 line_start=460 path=src/semver/version.py ✓  2894+43 tok
+[llm] groq: pacing 59.4s to stay under its free-tier limits
+[16/25] groq       edit_file    new_str=            if not version.prerelease.st… old_str=            if current_token 
+!= … ✗  4106+406 tok
+[llm] groq: pacing 58.5s to stay under its free-tier limits
+[17/25] groq       read_file    line_end=560 line_start=530 path=src/semver/version.py ✓  4066+54 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[18/25] groq       search_code  path=src/semver pattern=def bump_prerelease ✓  3871+148 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[19/25] groq       read_file    line_end=420 line_start=350 path=src/semver/version.py ✓  3870+81 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=540 line_start=460 path=src/semver/version.py ✗  3530+86 tok
+[llm] groq: pacing 59.4s to stay under its free-tier limits
+[21/25] groq       search_code  path=src/semver pattern=def next_version ✗  3585+76 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[22/25] groq       search_code  path=src/semver pattern=_increment_prerelease ✗  3244+87 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[23/25] groq       search_code  path=src/semver pattern=next_version ✗  3362+79 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=460 line_start=300 path=src/semver/version.py ✗  2574+88 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✗  2650+59 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[3/5] tabulate-267 (easy)
+──────────────────────────────────────────────────── tabulate-267 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=SEPARATING_LINE ✓  928+51 tok
+[ 2/25] groq       search_code  file_glob=*.py path= pattern=dataclass ✓  1424+48 tok
+[ 3/25] groq       read_file    line_end=1600 line_start=1400 path=tabulate/__init__.py ✓  1868+77 tok
+[llm] groq: pacing 57.2s to stay under its free-tier limits
+[ 4/25] groq       search_code  path=tabulate/__init__.py pattern=SEPARATING_LINE ✓  3310+55 tok
+[llm] groq: pacing 1.4s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=1600 line_start=1500 path=tabulate/__init__.py ✓  3434+58 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[ 6/25] groq       search_code  path=tabulate/__init__.py pattern=def _is_separating_line ✓  4273+397 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[ 7/25] groq       read_file    line_end=1080 line_start=1000 path=tabulate/__init__.py ✗  3934+342 tok
+[llm] groq: pacing 57.4s to stay under its free-tier limits
+[ 8/25] groq       read_file    line_end=1080 line_start=1030 path=tabulate/__init__.py ✗  2665+164 tok
+[ 9/25] groq       search_code  path= pattern=SEPARATING_LINE ✗  2748+67 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[10/25] groq       read_file    line_end=1080 line_start=1000 path=tabulate/__init__.py ✗  1620+178 tok
+[llm] groq: pacing 0.1s to stay under its free-tier limits
+[11/25] groq       search_code  path=tabulate pattern=SEPARATING_LINE ✗  1730+66 tok
+[12/25] groq       read_file    line_end=1500 line_start=1400 path=tabulate/__init__.py ✗  1772+67 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[13/25] groq       search_code  path=tabulate pattern=SEPARATING_LINE ✗  1798+58 tok
+[14/25] groq       read_file    line_end=1100 line_start=900 path=tabulate/__init__.py ✗  1840+68 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[15/25] groq       search_code  path=tabulate pattern=SEPARATING_LINE ✗  1890+54 tok
+[llm] groq: pacing 0.7s to stay under its free-tier limits
+[16/25] groq       create_file  content=import pytest⏎from dataclasses import da… path=tests/test_autopilot_repro.py ✓ 
+1932+383 tok
+[llm] groq: pacing 56.4s to stay under its free-tier limits
+[17/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  2043+37 tok
+[18/25] groq       read_file    line_end=1650 line_start=1500 path=tabulate/__init__.py ✓  2282+64 tok
+[llm] groq: pacing 58.5s to stay under its free-tier limits
+[19/25] groq       read_file    line_end=1590 line_start=1560 path=tabulate/__init__.py ✓  3724+314 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[llm] groq: quota exhausted (retry in 1414s) -> next provider
+    -> provider error (rejected, 19 steps)
+All providers report their daily quota exhausted. Results so far are saved in 
+C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6.
+Resume later with the same name: python -m autopilot.cli eval --name day6 --provider groq
+                                                      Eval: day6                                                       
+
+Resolved 2/9 (22%) · 1 excluded (provider error: 1) · pass@1                                                           
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                                                       
+ case                 repo                     difficulty  verdict   failure category          steps  tokens   time    
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393          mahmoud/boltons          hard        rejected  no source change          25     82,367   17m 04s 
+ cachetools-405       tkem/cachetools          easy        rejected  fix breaks existing       25     115,324  21m 03s 
+                                                                     tests                                             
+ cachetools-423       tkem/cachetools          medium      verified  resolved                  10     31,589   6m 03s  
+ emoji-117            carpedm20/emoji          medium      rejected  no source change          25     69,351   13m 08s 
+ humanize-333         python-humanize/humani…  easy        rejected  no source change          25     71,345   13m 08s 
+ inflect-242          jaraco/inflect           easy        verified  resolved                  15     37,081   6m 05s  
+ more-itertools-1304  more-itertools/more-it…  medium      rejected  no source change          25     77,853   15m 05s 
+ parse-220            r1chardj0n3s/parse       hard        rejected  no source change          25     102,756  21m 03s 
+ semver-484           python-semver/python-s…  medium      rejected  no source change          25     75,185   17m 01s 
+ tabulate-267         astanin/python-tabulate  easy        rejected  provider error            19     47,763   10m 05s 
+                                                                                                                       
+
+Totals and averages                                                                                                    
+
+                                                                                 
+ scope          cases  steps  tokens   time      avg steps  avg tokens  avg time 
+ ─────────────────────────────────────────────────────────────────────────────── 
+ all runs       10     219    710,614  139m 46s  21.9       71,061      13m 59s  
+ resolved only  2      25     68,670   12m 08s   12.5       34,335      6m 04s   
+                                                                                 
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ resolved                   2     
+ fix breaks existing tests  1     
+ no source change           6     
+ provider error (excluded)  1     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                       
+ difficulty  resolved  
+ ───────────────────── 
+ easy        1/3 (33%) 
+ medium      1/4 (25%) 
+ hard        0/2 (0%)  
+                       
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+Resuming 'day6': 9 case(s) already done, 3 to run.
+[1/3] tabulate-267 (easy)
+──────────────────────────────────────────────────── tabulate-267 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=SEPARATING_LINE ✓  928+51 tok
+[ 2/25] groq       search_code  file_glob=*.py path= pattern=dataclass ✓  1424+45 tok
+[ 3/25] groq       read_file    line_end=1600 line_start=1400 path=tabulate/__init__.py ✓  1868+77 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[ 4/25] groq       search_code  path=tabulate/__init__.py pattern=SEPARATING_LINE ✓  3310+55 tok
+[llm] groq: pacing 0.5s to stay under its free-tier limits
+[ 5/25] groq       search_code  path=tabulate/__init__.py pattern=_remove_separating_lines ✓  3434+83 tok
+[llm] groq: pacing 57.7s to stay under its free-tier limits
+[ 6/25] groq       read_file    line_end=1400 line_start=1360 path=tabulate/__init__.py ✓  3073+49 tok
+[llm] groq: pacing 0.9s to stay under its free-tier limits
+[ 7/25] groq       search_code  path=tabulate/__init__.py pattern=getattr(row ✗  3151+117 tok
+[llm] groq: pacing 57.6s to stay under its free-tier limits
+[ 8/25] groq       search_code  path=tabulate/__init__.py pattern=def tabulate ✗  1876+74 tok
+[llm] groq: pacing 1.0s to stay under its free-tier limits
+[ 9/25] groq       search_code  path=tabulate/__init__.py pattern=SEPARATING_LINE ✗  1953+75 tok
+[llm] groq: pacing 0.1s to stay under its free-tier limits
+[10/25] groq       search_code  path=tabulate/__init__.py pattern=SEPARATING_LINE ✗  2029+69 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[11/25] groq       read_file    line_end=1500 line_start=1400 path=tabulate/__init__.py ✗  1719+79 tok
+[llm] groq: pacing 0.2s to stay under its free-tier limits
+[12/25] groq       search_code  path=tabulate/__init__.py pattern=SEPARATING_LINE ✗  1745+349 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[13/25] groq       search_code  path= pattern=SEPARATING_LINE ✗  1791+50 tok
+[14/25] groq       create_file  content=import pytest⏎from dataclasses import da… path=tests/test_autopilot_repro.py ✓ 
+1830+440 tok
+[llm] groq: pacing 57.5s to stay under its free-tier limits
+[15/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  1948+32 tok
+[16/25] groq       read_file    line_end=1650 line_start=1500 path=tabulate/__init__.py ✓  2210+63 tok
+[llm] groq: pacing 59.4s to stay under its free-tier limits
+[17/25] groq       read_file    line_end=1590 line_start=1560 path=tabulate/__init__.py ✓  3652+389 tok
+[llm] groq: pacing 58.5s to stay under its free-tier limits
+[18/25] groq       search_code  path=tabulate/__init__.py pattern=def _is_separating_line ✓  4070+457 tok
+[llm] groq: pacing 58.3s to stay under its free-tier limits
+[19/25] groq       search_code  path=tabulate/__init__.py pattern=SEPARATING_LINE ✓  3991+44 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=120 line_start=1 path=tabulate/__init__.py ✓  3850+78 tok
+[llm] groq: pacing 59.4s to stay under its free-tier limits
+[21/25] groq       search_code  path=tabulate/__init__.py pattern=def tabulate ✓  3700+98 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[22/25] groq       search_code  path=tabulate/__init__.py pattern=getattr(row ✗  3304+47 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[23/25] groq       search_code  path=tabulate/__init__.py pattern=dataclasses ✗  3437+103 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[24/25] groq       search_code  path=tabulate/__init__.py pattern=getattr(row ✗  3463+175 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[25/25] groq       read_file    line_end=1500 line_start=1400 path=tabulate/__init__.py ✗  2305+154 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[2/3] tenacity-478 (hard)
+──────────────────────────────────────────────────── tenacity-478 ─────────────────────────────────────────────────────
+[ 1/25] groq       search_code  file_glob=*.py path= pattern=retry ✓  1239+48 tok
+[ 2/25] groq       search_code  file_glob=tenacity/*.py path= pattern=def retry ✓  1890+54 tok
+[ 3/25] groq       read_file    line_end=660 line_start=560 path=tenacity/__init__.py ✓  2019+53 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[ 4/25] groq       search_code  file_glob=*.py path=tenacity pattern=wraps ✓  3288+70 tok
+[ 5/25] groq       search_code  file_glob=*.py path=tests pattern=recursive ✓  3494+74 tok
+[llm] groq: pacing 58.5s to stay under its free-tier limits
+[ 6/25] groq       run_tests     ✓  2931+38 tok
+[ 7/25] groq       search_code  file_glob=*.py path=tenacity pattern=retry_state ✓  2892+207 tok
+[llm] groq: pacing 54.7s to stay under its free-tier limits
+[ 8/25] groq       read_file    line_end=460 line_start=300 path=tenacity/__init__.py ✓  2431+86 tok
+[llm] groq: pacing 3.5s to stay under its free-tier limits
+[ 9/25] groq       create_file  content=import pytest⏎from tenacity import retry… path=tests/test_autopilot_repro.py ✓ 
+3785+594 tok
+[llm] groq: pacing 56.2s to stay under its free-tier limits
+[10/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  4157+31 tok
+[llm] groq: pacing 57.4s to stay under its free-tier limits
+[11/25] groq       search_code  file_glob=*.py path=tenacity pattern=TryAgain ✓  4265+215 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[12/25] groq       search_code  file_glob=tenacity/*.py path= pattern=class Retry ✓  3635+75 tok
+[13/25] groq       read_file    line_end=560 line_start=400 path=tenacity/__init__.py ✓  2310+109 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[14/25] groq       search_code  file_glob=*.py path=tenacity pattern=def retry ✓  3250+83 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[15/25] groq       search_code  file_glob=*.py path=tenacity pattern=Retrying ✓  3299+108 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[16/25] groq       create_file  content=import pytest⏎from tenacity import retry… path=tests/test_autopilot_repro.py ✗ 
+3819+624 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[17/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✓  4097+61 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[18/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  3369+34 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[llm] groq: invalid tool call -> retrying with a correction (1)
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[19/25] groq       read_file    line_end=800 line_start=600 path=tenacity/__init__.py ✓  3470+134 tok
+[llm] groq: pacing 59.4s to stay under its free-tier limits
+[20/25] groq       search_code  file_glob=*.py path=tenacity pattern=retry= ✓  4169+167 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[21/25] groq       search_code  file_glob=tenacity/*.py path= pattern=class Retrying ✓  4020+126 tok
+[llm] groq: pacing 59.0s to stay under its free-tier limits
+[22/25] groq       read_file    line_end=560 line_start=400 path=tenacity/__init__.py ✓  3641+104 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✓  4911+55 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[24/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  4225+35 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[25/25] groq       search_code  file_glob=tenacity/*.py path= pattern=retry= ✓  4258+134 tok
+    -> no source change (rejected, 25 steps)
+Pausing 60s between cases (free-tier quota)…
+[3/3] validators-373 (medium)
+─────────────────────────────────────────────────── validators-373 ────────────────────────────────────────────────────
+[ 1/25] groq       list_files   max_depth=2 path= ✓  1206+40 tok
+[ 2/25] groq       search_code  path=src pattern=def ip_address ✓  1586+39 tok
+[ 3/25] groq       search_code  path=src pattern=ipv4 ✓  1628+29 tok
+[ 4/25] groq       read_file    line_end=400 line_start=1 path=src/validators/ip_address.py ✓  2134+40 tok
+[llm] groq: pacing 57.4s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=200 line_start=121 path=src/validators/ip_address.py ✓  3552+54 tok
+[llm] groq: pacing 1.5s to stay under its free-tier limits
+[ 6/25] groq       edit_file    new_str=def _check_private_ip(value: str, is_pri… old_str=def _check_private_ip(value: 
+str… ✗  3549+965 tok
+[llm] groq: pacing 57.0s to stay under its free-tier limits
+[ 7/25] groq       read_file    line_end=200 line_start=1 path=src/validators/utils.py ✓  4295+99 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[ 8/25] groq       read_file    line_end=200 line_start=1 path=src/validators/__init__.py ✗  4899+179 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[ 9/25] groq       search_code  path=src pattern=def ipv4 ✗  3690+60 tok
+[llm] groq: pacing 59.3s to stay under its free-tier limits
+[10/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✗  3511+72 tok
+[11/25] groq       read_file    line_end=400 line_start=1 path=src/validators/ip_address.py ✗  2915+66 tok
+[llm] groq: pacing 58.4s to stay under its free-tier limits
+[12/25] groq       search_code  path=src pattern=ipv4 ✗  1985+65 tok
+[llm] groq: pacing 0.2s to stay under its free-tier limits
+[13/25] groq       create_file  content=import pytest⏎import validators⏎from val… path=tests/test_autopilot_repro.py ✓ 
+2024+271 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[14/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  2126+32 tok
+[15/25] groq       read_file    line_end=400 line_start=1 path=src/validators/ip_address.py ✓  2209+113 tok
+[llm] groq: pacing 58.0s to stay under its free-tier limits
+[16/25] groq       edit_file    new_str=def _check_private_ip(value: str, is_pri… old_str=def _check_private_ip(value: 
+str… ✓  3628+1008 tok
+[llm] groq: pacing 56.9s to stay under its free-tier limits
+[17/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  4591+33 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✓  4671+45 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[19/25] groq       read_file    line_end=200 line_start=1 path=src/validators/utils.py ✓  4807+251 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[20/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✓  4509+90 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[21/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✓  4986+1802 tok
+[llm] groq: pacing 60.0s to stay under its free-tier limits
+[22/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  6322+39 tok
+[llm] groq: pacing 57.4s to stay under its free-tier limits
+[llm] groq: quota exhausted (retry in 244s) -> next provider
+    -> provider error (rejected, 22 steps)
+All providers report their daily quota exhausted. Results so far are saved in 
+C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6.
+Resume later with the same name: python -m autopilot.cli eval --name day6 --provider groq
+                                                      Eval: day6                                                       
+
+Resolved 2/11 (18%) · 1 excluded (provider error: 1) · pass@1                                                          
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                                                       
+ case                 repo                     difficulty  verdict   failure category          steps  tokens   time    
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393          mahmoud/boltons          hard        rejected  no source change          25     82,367   17m 04s 
+ cachetools-405       tkem/cachetools          easy        rejected  fix breaks existing       25     115,324  21m 03s 
+                                                                     tests                                             
+ cachetools-423       tkem/cachetools          medium      verified  resolved                  10     31,589   6m 03s  
+ emoji-117            carpedm20/emoji          medium      rejected  no source change          25     69,351   13m 08s 
+ humanize-333         python-humanize/humani…  easy        rejected  no source change          25     71,345   13m 08s 
+ inflect-242          jaraco/inflect           easy        verified  resolved                  15     37,081   6m 05s  
+ more-itertools-1304  more-itertools/more-it…  medium      rejected  no source change          25     77,853   15m 05s 
+ parse-220            r1chardj0n3s/parse       hard        rejected  no source change          25     102,756  21m 03s 
+ semver-484           python-semver/python-s…  medium      rejected  no source change          25     75,185   17m 01s 
+ tabulate-267         astanin/python-tabulate  easy        rejected  no source change          25     69,314   15m 04s 
+ tenacity-478         jd/tenacity              hard        rejected  no source change          25     88,183   19m 06s 
+ validators-373       python-validators/vali…  medium      rejected  provider error            22     80,215   15m 07s 
+                                                                                                                       
+
+Totals and averages                                                                                                    
+
+                                                                                 
+ scope          cases  steps  tokens   time      avg steps  avg tokens  avg time 
+ ─────────────────────────────────────────────────────────────────────────────── 
+ all runs       12     272    900,563  178m 59s  22.7       75,047      14m 55s  
+ resolved only  2      25     68,670   12m 08s   12.5       34,335      6m 04s   
+                                                                                 
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ resolved                   2     
+ fix breaks existing tests  1     
+ no source change           8     
+ provider error (excluded)  1     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                       
+ difficulty  resolved  
+ ───────────────────── 
+ easy        1/4 (25%) 
+ medium      1/4 (25%) 
+ hard        0/3 (0%)  
+                       
+Eval day6: 12 case(s), Autopilot bf19ddf-dirty, results in C:\Users\bhano\OneDrive\Desktop\AutoPilot\evals\day6
+Resuming 'day6': 11 case(s) already done, 1 to run.
+[1/1] validators-373 (medium)
+─────────────────────────────────────────────────── validators-373 ────────────────────────────────────────────────────
+[ 1/25] groq       list_files   max_depth=2 path= ✓  1206+36 tok
+[ 2/25] groq       search_code  path=src pattern=def ip_address ✓  1586+39 tok
+[ 3/25] groq       search_code  path=src pattern=ipv4 ✓  1628+29 tok
+[ 4/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✓  2134+40 tok
+[llm] groq: pacing 58.1s to stay under its free-tier limits
+[ 5/25] groq       read_file    line_end=200 line_start=121 path=src/validators/ip_address.py ✓  3552+49 tok
+[llm] groq: pacing 0.8s to stay under its free-tier limits
+[ 6/25] groq       read_file    line_end=200 line_start=1 path=src/validators/utils.py ✓  3549+480 tok
+[llm] groq: pacing 58.2s to stay under its free-tier limits
+[ 7/25] groq       edit_file    new_str=def _check_private_ip(value: str, is_pri… old_str=def _check_private_ip(value: 
+str… ✗  4618+930 tok
+[llm] groq: pacing 57.2s to stay under its free-tier limits
+[ 8/25] groq       read_file    line_end=200 line_start=1 path=src/validators/__init__.py ✗  4908+157 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[ 9/25] groq       search_code  path=src pattern=def ipv4 ✗  3699+48 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[10/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✗  3520+69 tok
+[11/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✗  2590+153 tok
+[llm] groq: pacing 58.6s to stay under its free-tier limits
+[12/25] groq       read_file    line_end=200 line_start=1 path=src/validators/__init__.py ✗  1985+70 tok
+[13/25] groq       search_code  path=src pattern=class ValidationError ✗  2035+149 tok
+[llm] groq: pacing 55.7s to stay under its free-tier limits
+[14/25] groq       run_command  command=wc -l src/validators/ip_address.py ✗  2075+86 tok
+[llm] groq: pacing 2.7s to stay under its free-tier limits
+[15/25] groq       search_code  path=src pattern=def ipv4 ✗  2122+58 tok
+[llm] groq: pacing 55.7s to stay under its free-tier limits
+[16/25] groq       create_file  content=import pytest⏎import validators⏎⏎def tes… path=tests/test_autopilot_repro.py ✓ 
+2189+237 tok
+[llm] groq: pacing 1.8s to stay under its free-tier limits
+[17/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  2275+32 tok
+[llm] groq: pacing 54.7s to stay under its free-tier limits
+[18/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✓  2333+109 tok
+[llm] groq: pacing 59.1s to stay under its free-tier limits
+[19/25] groq       read_file    line_end=200 line_start=1 path=src/validators/utils.py ✓  3747+210 tok
+[llm] groq: pacing 58.8s to stay under its free-tier limits
+[20/25] groq       edit_file    new_str=def _check_private_ip(value: str, is_pri… old_str=def _check_private_ip(value: 
+str… ✓  4792+868 tok
+[llm] groq: pacing 57.1s to stay under its free-tier limits
+[21/25] groq       run_tests    target=tests/test_autopilot_repro.py ✗  5687+33 tok
+[llm] groq: pacing 57.9s to stay under its free-tier limits
+[22/25] groq       read_file    line_end=200 line_start=1 path=tests/test_autopilot_repro.py ✓  5807+45 tok
+[llm] groq: pacing 59.2s to stay under its free-tier limits
+[23/25] groq       read_file    line_end=200 line_start=1 path=src/validators/ip_address.py ✓  4631+108 tok
+[llm] groq: pacing 58.9s to stay under its free-tier limits
+[24/25] groq       read_file    line_end=200 line_start=1 path=src/validators/utils.py ✓  5040+253 tok
+[llm] groq: pacing 58.7s to stay under its free-tier limits
+[25/25] groq       edit_file    new_str=    result_true = validators.ipv4(a, pri… old_str=    with 
+pytest.raises(validator… ✓  5212+2920 tok
+    -> resolved (verified, 25 steps)
+                                                      Eval: day6                                                       
+
+Resolved 3/12 (25%) · 0 excluded · pass@1                                                                              
+
+Autopilot bf19ddf-dirty · 2026-11-14 · step limit 25 · models: groq: openai/gpt-oss-120b · pinned provider: groq (no   
+fallback) · explore limit 6                                                                                            
+
+Cases                                                                                                                  
+
+                                                                                                                       
+ case                 repo                     difficulty  verdict   failure category          steps  tokens   time    
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ boltons-393          mahmoud/boltons          hard        rejected  no source change          25     82,367   17m 04s 
+ cachetools-405       tkem/cachetools          easy        rejected  fix breaks existing       25     115,324  21m 03s 
+                                                                     tests                                             
+ cachetools-423       tkem/cachetools          medium      verified  resolved                  10     31,589   6m 03s  
+ emoji-117            carpedm20/emoji          medium      rejected  no source change          25     69,351   13m 08s 
+ humanize-333         python-humanize/humani…  easy        rejected  no source change          25     71,345   13m 08s 
+ inflect-242          jaraco/inflect           easy        verified  resolved                  15     37,081   6m 05s  
+ more-itertools-1304  more-itertools/more-it…  medium      rejected  no source change          25     77,853   15m 05s 
+ parse-220            r1chardj0n3s/parse       hard        rejected  no source change          25     102,756  21m 03s 
+ semver-484           python-semver/python-s…  medium      rejected  no source change          25     75,185   17m 01s 
+ tabulate-267         astanin/python-tabulate  easy        rejected  no source change          25     69,314   15m 04s 
+ tenacity-478         jd/tenacity              hard        rejected  no source change          25     88,183   19m 06s 
+ validators-373       python-validators/vali…  medium      verified  resolved                  25     90,128   16m 10s 
+                                                                                                                       
+
+Totals and averages                                                                                                    
+
+                                                                                 
+ scope          cases  steps  tokens   time      avg steps  avg tokens  avg time 
+ ─────────────────────────────────────────────────────────────────────────────── 
+ all runs       12     275    910,476  180m 01s  22.9       75,873      15m 00s  
+ resolved only  3      50     158,798  28m 18s   16.7       52,933      9m 26s   
+                                                                                 
+
+Failure categories                                                                                                     
+
+                                  
+ category                   cases 
+ ──────────────────────────────── 
+ resolved                   3     
+ fix breaks existing tests  1     
+ no source change           8     
+                                  
+
+Resolved rate by difficulty                                                                                            
+
+                       
+ difficulty  resolved  
+ ───────────────────── 
+ easy        1/4 (25%) 
+ medium      2/5 (40%) 
+ hard        0/3 (0%)  
+                       
