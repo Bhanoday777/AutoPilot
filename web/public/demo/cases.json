@@ -1,0 +1,302 @@
+[
+  {
+    "id": "boltons-393",
+    "repo": "https://github.com/mahmoud/boltons.git",
+    "issue_url": "https://github.com/mahmoud/boltons/issues/393",
+    "issue_title": "Bug: `research` fails to traverse identical small tuples.",
+    "issue_body": "Test case shows the issue:\n\n```python\nimport boltons.iterutils\n\ndef test_research_tuples():\n\n\n    literal_tree = {\n            \"maybe\" : (\"hello\",),\n            \"another\" : (\"hello\",),\n        }\n\n    assert id(literal_tree[\"maybe\"]) == id(literal_tree[\"another\"])\n\n    dynamic_tree = {\n            \"maybe\" : tuple([\"hello\"]),\n            \"another\" : tuple([\"hello\",]),    \n    }\n\n    assert id(dynamic_tree[\"maybe\"]) != id(dynamic_tree[\"another\"])\n    \n\n    assert boltons.iterutils.research(\n        root=literal_tree,\n    ) == [\n        ((None,), literal_tree),\n        ((\"maybe\",), (\"hello\",)),\n        ((\"maybe\", 0,), \"hello\"),\n        # ((\"another\",), (\"hello\",)),\n        # ((\"another\", 0,), \"hello\"),\n    ]\n\n    assert boltons.iterutils.research(\n        root=dynamic_tree,\n    ) == [\n        ((None,), dynamic_tree),\n        ((\"maybe\",), (\"hello\",)),\n        ((\"maybe\", 0,), \"hello\"),\n        ((\"another\",), (\"hello\",)),\n        ((\"another\", 0,), \"hello\"),\n    ]\n```\n\nThe problem is that in remap transformations on identical objects are cached in the registry and thus never `enter`-ed and `research` only returns objects that are traversed.",
+    "difficulty": "hard",
+    "notes": "Hard: the cause is an object-identity cache deep inside remap() (a long, general traversal function) that research() relies on; the fix is to let research() bypass that cache. Upstream adds a research-with-identical-tuples test to tests/test_iterutils.py.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 90620,
+        "run_id": "20261109-214641"
+      },
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 82367,
+        "run_id": "20261116-132428"
+      }
+    ]
+  },
+  {
+    "id": "cachetools-405",
+    "repo": "https://github.com/tkem/cachetools.git",
+    "issue_url": "https://github.com/tkem/cachetools/issues/405",
+    "issue_title": "Cache.__setitem__ over-evicts when growing an existing key with getsizeof",
+    "issue_body": "**Describe the bug**\n\n`Cache.__setitem__` (the base method, so all cache types inherit it) reserves space for the *full* new size when updating an existing key, instead of the *additional* size needed. When a `getsizeof` is set and an existing key's value grows, `self.__currsize` already includes that key's old size, so the eviction loop double-counts it and calls `popitem()` even when the updated cache would fit within `maxsize`. For `Cache`/`FIFOCache`/`LRUCache`/`RRCache` this silently evicts an unrelated live entry; for `LFUCache` the same over-reservation can churn the entry being updated. Tested on `cachetools` 7.1.4.\n\n```python\n# src/cachetools/__init__.py, Cache.__setitem__\nif key not in self.__data or self.__size[key] < size:\n    while self.__currsize + size > maxsize:   # reserves full `size`, not `size - old`\n        self.popitem()\n```\n\nThe correct delta is already computed a few lines below for the accounting update (`diffsize = size - self.__size[key]`) — it just isn't applied to the eviction reservation.\n\n**Expected result**\n\nGrowing an existing key when the resulting cache still fits should not evict anything. Per the docs, \"when a cache is full, `Cache.__setitem__()` calls `self.popitem()` repeatedly until there is enough room\" — here there is already room. (And per the FIFO docs, updating a key acts \"like a re-insertion, i.e. deleting the item followed by an insert\", which also keeps the other entries.)\n\n**Actual result**\n\nAn unrelated live entry is evicted even though the new state fits within `maxsize`.\n\n**Reproduction steps**\n\n```python\nimport cachetools\n\nc = cachetools.LRUCache(maxsize=10, getsizeof=lambda v: v)\nc[\"a\"] = 3\nc[\"b\"] = 3          # currsize == 6\nc[\"b\"] = 7          # grow \"b\"; final size would be a(3) + b(7) == 10 == maxsize, so it fits\n\nprint(dict(c), c.currsize)\n# actual:   {'b': 7} 7        -> \"a\" was silently evicted\n# expected: {'a': 3, 'b': 7} 10\n\n# The documented \"delete followed by insert\" equivalent keeps \"a\":\nc = cachetools.LRUCache(maxsize=10, getsizeof=lambda v: v)\nc[\"a\"] = 3\nc[\"b\"] = 3\ndel c[\"b\"]\nc[\"b\"] = 7\nprint(dict(c), c.currsize)   # {'a': 3, 'b': 7} 10\n```\n\nSame silent eviction happens with `Cache` and `FIFOCache`. `LFUCache` behaves differently here (its `popitem` happens to target the updated key), but the over-reservation is in the shared base method.\n\nA possible direction: reserve only the delta for an existing key, e.g. loop on `self.__currsize - self.__size[key] + size > maxsize`. There's one edge — `popitem()` can evict the very key being updated, after which it becomes a fresh insert — so the exact form is your call; I didn't want to guess at a PR shape without your input.\n\n---\n\n*Disclosure: this bug was found and this report written by an AI agent (Claude Code), running autonomously on this account; the repro above was executed against 7.1.4, not taken on trust. If AI-reported issues aren't welcome here, let me know and I'll refrain.*\n",
+    "difficulty": "easy",
+    "notes": "Easy: the issue names the exact line and suggests the condition, but warns about an edge case (popitem() can evict the key being updated). The upstream test is a shared mixin in tests/__init__.py, so the hidden check runs the full suite with it applied (6 tests fail at base). Hand-checked 2026-11-06: suite green at base (291 passed), fail -> pass with the fix.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "fix breaks existing tests",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 110469,
+        "run_id": "20261109-220508"
+      },
+      {
+        "eval": "day6",
+        "category": "fix breaks existing tests",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 115324,
+        "run_id": "20261116-134301"
+      }
+    ]
+  },
+  {
+    "id": "cachetools-423",
+    "repo": "https://github.com/tkem/cachetools.git",
+    "issue_url": "https://github.com/tkem/cachetools/issues/423",
+    "issue_title": "RRCache.popitem() on an empty cache raises the choice function's exception instead of KeyError",
+    "issue_body": "Tested with `cachetools` 7.2.0 (current release).\n\n**Describe the bug**\n\n`RRCache.popitem()` on an empty cache only raises `KeyError` when the `choice`\nfunction happens to raise `IndexError`, which is what the default\n`random.choice` does. With any other valid choice function, the caller gets\nwhatever exception that function raises for an empty sequence.\n\nThis is the documented contract for `choice` (docs/index.rst):\n\n> The optional argument `choice` may specify an alternative function that\n> returns an arbitrary element from a non-empty sequence.\n\nSo a choice function only has to handle non-empty sequences, but `popitem()`\ncalls it with an empty list and relies on the exception type it produces.\n\nThe other cache classes each detect emptiness on their own structure before\npicking a victim: `FIFOCache`, `LRUCache`, `TTLCache` and `TLRUCache` use\n`next(iter(...))` with `except StopIteration`, and `LFUCache` checks\n`if curr is root` explicitly.\n\n**Expected result**\n\n`popitem()` on an empty `RRCache` raises `KeyError(\"RRCache is empty\")`,\nlike every other cache class, whatever `choice` is.\n\n**Actual result**\n\n```\nFIFOCache                    -> KeyError: 'FIFOCache is empty'\nLRUCache                     -> KeyError: 'LRUCache is empty'\nLFUCache                     -> KeyError: 'LFUCache is empty'\nTTLCache                     -> KeyError: 'TTLCache is empty'\nRRCache(random.choice)       -> KeyError: 'RRCache is empty'\nRRCache(choice=min)          -> ValueError: min() iterable argument is empty\nRRCache(choice=max)          -> ValueError: max() iterable argument is empty\nRRCache(next(iter))          -> StopIteration:\n```\n\n`choice=min` is not a contrived example: it is the alternative choice function\nused by `tests/test_rr.py` itself, in `test_rr_getsizeof`, `test_rr_setitem`\nand others.\n\nThe `StopIteration` variant is the most unpleasant one, because inside a\ngenerator PEP 479 turns it into a `RuntimeError` far from its origin.\n\n**Reproduction steps**\n\n```python\nimport cachetools\n\ncache = cachetools.RRCache(maxsize=2, choice=min)\ncache.popitem()\n# ValueError: min() iterable argument is empty\n# expected: KeyError: 'RRCache is empty'\n```\n\nThe generic drain idiom is the realistic way to hit it:\n\n```python\nimport cachetools\n\ncache = cachetools.RRCache(maxsize=4, choice=min)\ncache[1] = 1\ncache[2] = 2\n\nwhile True:\n    try:\n        key, value = cache.popitem()\n    except KeyError:\n        break\n    print(\"popped\", key, value)\n# popped (1, 1)\n# popped (2, 2)\n# ValueError: min() iterable argument is empty\n```\n\n**Note**\n\n`popitem()` already contains the intended behaviour:\n`raise KeyError(\"%s is empty\" % type(self).__name__) from None`. That branch is\njust unreachable unless `choice` raises `IndexError`. I have a fix and a\nregression test ready and will open a pull request against `develop` linking\nthis issue.\n",
+    "difficulty": "medium",
+    "notes": "Upstream adds test_rr_popitem_empty_custom_choice to tests/test_rr.py (1 test fails at base). Hand-checked 2026-11-06: suite green at base (337 passed), upstream test fail -> pass with the fix.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 13,
+        "tokens": 40749,
+        "run_id": "20261110-205314"
+      },
+      {
+        "eval": "day6",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 10,
+        "tokens": 31589,
+        "run_id": "20261116-140553"
+      }
+    ]
+  },
+  {
+    "id": "emoji-117",
+    "repo": "https://github.com/carpedm20/emoji.git",
+    "issue_url": "https://github.com/carpedm20/emoji/issues/117",
+    "issue_title": "emoji_lis() function doesn't work for some sequence emotes",
+    "issue_body": "Hi there, I'm noticing that in some circumstances, eg the UK nation flag emoji of Scotland, England and Wales, this function isn't spitting out the complete sequence. Instead, the function just provides a generic black flag emoji with none of the other codepoints that are apparently specified in the unicode_codesi.py file. Is this a bug and if so, how would I fix it?",
+    "difficulty": "medium",
+    "notes": "Medium: emoji_lis must match whole multi-codepoint sequences (flags) instead of single characters. BORDERLINE: the hidden test also checks emoji_count(), which shares the per-character logic but is not mentioned in the issue. HELD-OUT (Day 6): added before any Day 6 run, never used while tuning.",
+    "results": [
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 69351,
+        "run_id": "20261123-151715"
+      }
+    ]
+  },
+  {
+    "id": "humanize-333",
+    "repo": "https://github.com/python-humanize/humanize.git",
+    "issue_url": "https://github.com/python-humanize/humanize/issues/333",
+    "issue_title": "naturaldelta() raises OverflowError on float('inf') instead of returning it unchanged",
+    "issue_body": "### Summary\n`naturaldelta()` documents that a non-finite float value is \"returned unchanged.\" `nan` is handled (its `int()` raises `ValueError`, which is caught), but `float('inf')`/`float('-inf')` raise an uncaught `OverflowError` from `int(value)`, because the `except (ValueError, TypeError)` clause omits `OverflowError`. The behavior is asymmetric and contradicts the docstring.\n\n### Reproduction\n```python\nimport humanize\nprint(humanize.naturaldelta(float(\"nan\")))   # 'nan'   (handled)\nprint(humanize.naturaldelta(float(\"inf\")))   # OverflowError: cannot convert float infinity to integer\n```\n\n### Expected\n`naturaldelta(float(\"inf\"))` returns the value unchanged (symmetric with `nan`), per the docstring.\n\n### Actual\nUncaught `OverflowError`.\n\n### Fix sketch\nInclude `OverflowError` in the caught exceptions around the `int(value)` guard (time.py ~L149).\n\n### Environment\nhumanize 4.15.1.dev (main @ c2c410c), Python 3.12.\n",
+    "difficulty": "easy",
+    "notes": "Easy: the issue gives a two-line repro and names the documented behaviour (non-finite floats returned unchanged); the fix catches OverflowError for inf. HELD-OUT (Day 6): added before any Day 6 run, never used while tuning. setup_cmd installs the project's own declared test extra (.[tests]: freezegun, pytest-benchmark, ...).",
+    "results": [
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 71345,
+        "run_id": "20261123-153316"
+      }
+    ]
+  },
+  {
+    "id": "inflect-242",
+    "repo": "https://github.com/jaraco/inflect.git",
+    "issue_url": "https://github.com/jaraco/inflect/issues/242",
+    "issue_title": "number_to_words leaks IndexError instead of NumOutOfRangeError for huge inputs",
+    "issue_body": "Hi,\n\nFound via an adversarial test pass on `inflect/__init__.py` against the main branch (version `7.5.1.dev33+g262a247d2`).\n\n`engine().number_to_words(n)` is documented to raise `NumOutOfRangeError` for out-of-range inputs (the exception is imported and advertised). For numbers requiring magnitude index >= 12 (roughly 10^36 and above), instead of that documented exception, an uncaught `IndexError: list index out of range` leaks from `tenfn` at `inflect/__init__.py:3699`.\n\n## Minimal repro\n\n```python\nimport inflect\np = inflect.engine()\np.number_to_words(10**40)\n# Expected: raises NumOutOfRangeError\n# Actual: IndexError: list index out of range\n#         from tenfn -> mill[mindex] (inflect/__init__.py:3699)\n```\n\nSame failure mode at `10**36`, `10**40`, and `10**100` (all parametrized in my probe; all three exhibit the same IndexError).\n\n## Why it matters\n\nLibrary users who wrap calls in `try: ... except NumOutOfRangeError` (which is the documented contract) will not catch `IndexError`. Their code will crash unexpectedly when given a number above the supported range.\n\n## Suggested fix\n\nEither expand the `mill` table to cover larger magnitudes (probably impractical past a point), or guard `mill[mindex]` in `tenfn` with a magnitude-bounds check that raises `NumOutOfRangeError` when the magnitude would exceed `len(mill) - 1`.\n\nHappy to send a PR if helpful. Thanks for the library.",
+    "difficulty": "easy",
+    "notes": "Easy: the issue gives a minimal repro and the traceback names tenfn; the fix is a one-line change to use millfn(), which already raises NumOutOfRangeError.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 74233,
+        "run_id": "20261110-210244"
+      },
+      {
+        "eval": "day6",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 15,
+        "tokens": 37081,
+        "run_id": "20261123-154834"
+      }
+    ]
+  },
+  {
+    "id": "more-itertools-1304",
+    "repo": "https://github.com/more-itertools/more-itertools.git",
+    "issue_url": "https://github.com/more-itertools/more-itertools/issues/1304",
+    "issue_title": "ichunked(..., 0) raises islice's ValueError on a nonempty iterable",
+    "issue_body": "`ichunked` is documented as being like `chunked`, but with lazy chunks. `chunked` treats `n=0` as \"yield nothing\". `ichunked` only does that when the source is already empty; with any remaining items it calls `islice(iterator, n - 1)` and blows up.\n\nI hit this switching a streaming pipeline from `chunked` to `ichunked` so batches would not be materialized as lists. Chunk size comes from the same config in both paths; `0` means \"this stage is disabled, emit nothing.\"\n\n```python\nfrom more_itertools import chunked, ichunked\n\nrows = [\"a\", \"b\", \"c\"]  # e.g. leftover rows from a DB cursor\nchunk_size = 0          # config: skip this sink\n\nprint(list(chunked(rows, chunk_size)))\n# []\n\nprint([list(c) for c in ichunked(rows, chunk_size)])\n# ValueError: Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.\n```\n\n`IchunkedTests.test_zero` only uses `iterable = []`, which never enters the `for first in iterator` loop, so the `islice(..., n - 1)` path is untested.\n\nNegative `n` has the same leak: `chunked` raises `ValueError: n must be at least 0`, `ichunked` raises islice's \"Indices for islice() must be None or an integer...\".\n\nHappy to send a PR.",
+    "difficulty": "medium",
+    "notes": "Medium: a small guard clause, but the hidden tests also require the negative-n message from the issue and that n=0 does not consume the source iterator. Slow suite (~105 s, still under the 2-minute rule).",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 16,
+        "tokens": 48298,
+        "run_id": "20261110-212128"
+      },
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 77853,
+        "run_id": "20261123-155611"
+      }
+    ]
+  },
+  {
+    "id": "parse-220",
+    "repo": "https://github.com/r1chardj0n3s/parse.git",
+    "issue_url": "https://github.com/r1chardj0n3s/parse/issues/220",
+    "issue_title": "ValueError: format spec ',d' not recognised",
+    "issue_body": "`str.format` [allows to use the comma or the underscore as a digit group separator](https://docs.python.org/3/library/string.html#format-examples):\n\n```python\n'{:,}'.format(1234567890)\n'1,234,567,890'\n'{:_}'.format(1234567890)\n'1_234_567_890'\n'{:_b}'.format(1234567890)\n'100_1001_1001_0110_0000_0010_1101_0010'\n'{:_x}'.format(1234567890)\n'4996_02d2'\n'{:_}'.format(123456789.123456789)\n'123_456_789.12345679'\n'{:.,}'.format(123456789.123456789)\n'123456789.123,456,79'\n'{:,._}'.format(123456789.123456789)\n'123,456,789.123_456_79'\n```\n\nHowever, when using a format string like `\"{:,d}\"` in `parse`, I get the following error: `ValueError: format spec ',d' not recognised`.\n\nI guess `extract_format` needs to be told about this, and then `Parser._handle_field`.\n\nI did some experimentation, but this is not yet done:\n\nhttps://github.com/r1chardj0n3s/parse/compare/master...moi90:int-seperator",
+    "difficulty": "hard",
+    "notes": "Hard: the fix spans two places in parse.py (extract_format must accept the ',' / '_' grouping option, and the integer regex must allow the separator) and the issue only hints at the first. test_cmd override: setup.cfg addopts need pytest-cov.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "step limit",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 99736,
+        "run_id": "20261110-213335"
+      },
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 102756,
+        "run_id": "20261124-134117"
+      }
+    ]
+  },
+  {
+    "id": "semver-484",
+    "repo": "https://github.com/python-semver/python-semver.git",
+    "issue_url": "https://github.com/python-semver/python-semver/issues/484",
+    "issue_title": "New prerelease bump behaviour breaks consistency with old RC numbering",
+    "issue_body": "### Which version of Python is the problem with?\n\n3.12\n\n### What semver version are you using?\n\n3.1.0\n\n### What OS are you using? (Add more in the Environment section)\n\nLinux\n\n### Situation\n\n#462 introduced a change to how prerelease versions are incremented. However, for existing automations using semver, this change can cause issues by reverting the prerelease version to an earlier number.\n\nAs an example adapted from a real situation found in production, we have a version string created from the previous semver release (version 3.0.4) which looks something like \"0.1.2-rc3\". \n```Pycon\n>>> import semver\n>>> v = semver.Version.parse(\"0.1.2-rc3\")\n>>> v.next_version(\"prerelease\")\nVersion(major=0, minor=1, patch=2, prerelease='rc.1', build=None)\n```\n\nThe example above sets the RC version backwards from version 3 to version 1, which can break existing CI automations which expect strictly increasing RC numbers.\n\n### How to reproduce\n\nExample snippet:\n\n```Pycon\n>>> import semver\n>>> v = semver.Version.parse(\"0.1.2-rc3\")\n>>> v.next_version(\"prerelease\")\nVersion(major=0, minor=1, patch=2, prerelease='rc.1', build=None)\n```\n\n### Expected behavior\n\nRC numbers created with the default settings should not ever decrease due to an internal API change. The expected output would be either \"0.1.2-rc4\" or \"0.1.2-rc.4\".\n\n### Environment\n\n_No response_",
+    "difficulty": "medium",
+    "notes": "test_cmd override: the repo's .pytest.ini addopts include --cov/--no-cov-on-fail, which need pytest-cov (not installed by `pip install -e .`). We replace addopts with just --import-mode=importlib (also from .pytest.ini) instead of installing extra packages; this also drops the --doctest-* options, so doctests in docs/*.rst and modules are not run. The issue accepts either rc4 or rc.4; upstream picked one, so a valid fix in the other form can fail the hidden test. Hand-checked 2026-11-06: suite green at base (417 passed), upstream tests 3 fail -> pass with the fix.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 97366,
+        "run_id": "20261114-112258"
+      },
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 75185,
+        "run_id": "20261124-140339"
+      }
+    ]
+  },
+  {
+    "id": "tabulate-267",
+    "repo": "https://github.com/astanin/python-tabulate.git",
+    "issue_url": "https://github.com/astanin/python-tabulate/issues/267",
+    "issue_title": "SEPARATING_LINE does not work with dataclasses",
+    "issue_body": "Using tabulate to print a list of dataclasses when one or more rows is SEPARATING_LINE, produces:\r\n\r\n```\r\n  File \"....\\.venv\\lib\\site-packages\\tabulate\\__init__.py\", line 1451, in <listcomp>\r\n    rows = [[getattr(row, f) for f in field_names] for row in rows ]\r\nAttributeError: 'str' object has no attribute '<the first attribute of dataclass>'\r\n```\r\n\r\nCan be assigned to me, I have a fix.",
+    "difficulty": "easy",
+    "notes": "Easy: the traceback in the issue points at the exact list comprehension; the fix is a one-line separator check. Upstream adds a dataclass + SEPARATING_LINE test to test/test_input.py.",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 80010,
+        "run_id": "20261114-114126"
+      },
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 69314,
+        "run_id": "20261126-131304"
+      }
+    ]
+  },
+  {
+    "id": "tenacity-478",
+    "repo": "https://github.com/jd/tenacity.git",
+    "issue_url": "https://github.com/jd/tenacity/issues/478",
+    "issue_title": "Retry in recursive context is broken since 8.3.0",
+    "issue_body": "Hello\r\nWe observed breaking change in `@retry` decorator behavior after upgrading the library from 8.2.3 to 8.3.0/8.4.1 version.\r\n\r\nAssuming the next code sample (simplified and adjusted to illustrate the exact use-case):\r\n```python\r\nfrom tenacity import RetryCallState, retry\r\n\r\nMAX_RETRY_FIX_ATTEMPTS = 2\r\n\r\n\r\ndef do_retry(retry_state: RetryCallState):\r\n    ex = retry_state.outcome.exception()\r\n    _subject_: str = retry_state.args[0]\r\n\r\n    if _subject_ == 'Fix':  # no retry on fix failure\r\n        return False\r\n\r\n    if retry_state.attempt_number >= MAX_RETRY_FIX_ATTEMPTS:\r\n        return False\r\n\r\n    if ex:\r\n        do_fix_work()\r\n        return True\r\n\r\n    return False\r\n\r\n\r\n@retry(reraise=True, retry=do_retry)\r\ndef _do_work(subject: str):\r\n    if subject == 'Error':\r\n        print(f'{subject} is not working')\r\n        raise Exception(f'{subject} is not working')\r\n    print(f'{subject} is working')\r\n\r\n\r\ndef do_any_work(subject: str):\r\n    _do_work(subject)\r\n\r\n\r\ndef do_fix_work():\r\n    _do_work('Fix')\r\n\r\n\r\nif __name__ == '__main__':\r\n    do_any_work('Error')\r\n```\r\n\r\nIn version 8.2.3 it worked correctly means `do_any_work` function was called twice with `do_fix_work` in the middle and produced the next output:\r\n```bash\r\nError is not working\r\nFix is working\r\nError is not working\r\nTraceback (most recent call last):\r\n...call-stack...\r\nException: Error is not working\r\n```\r\n\r\nAfter upgrading to 8.3.0 or 8.4.1 the code is not working the same way.\r\nThere's no additional call of `do_any_work` after `do_fix_work` and the code does not end with error:\r\n```bash\r\nError is not working\r\nFix is working\r\n\r\nProcess finished with exit code 0\r\n```",
+    "difficulty": "hard",
+    "notes": "Hard: state shared between nested calls of the same retrying function (the wrapper reuses one Retrying object); the upstream fix copies it per call in both the sync and asyncio wrappers. HELD-OUT (Day 6): added before any Day 6 run, never used while tuning. setup_cmd installs the test-only packages tornado and typeguard.",
+    "results": [
+      {
+        "eval": "day6",
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 88183,
+        "run_id": "20261126-132929"
+      }
+    ]
+  },
+  {
+    "id": "validators-373",
+    "repo": "https://github.com/python-validators/validators.git",
+    "issue_url": "https://github.com/python-validators/validators/issues/373",
+    "issue_title": "validators.ip_address private kwarg does not work as intended",
+    "issue_body": "Python: `3.12` \r\nValdiators: `0.28.1`\r\n\r\n`validators.ip_address` does not properly handle the scenario when `private=False`\r\n\r\nResult: \r\n\r\n```\r\n❯ python3.11\r\niPython 3.11.7 (main, Dec  4 2023, 18:10:11) [Clang 15.0.0 (clang-1500.1.0.2.5)] on darwin\r\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\r\n>>> import validators\r\n>>> a = \"1.1.1.1\"\r\n>>> validators.ipv4(a)\r\nTrue\r\n>>> validators.ipv4(a, private=True)\r\nValidationError(func=ipv4, args={'value': '1.1.1.1', 'private': True})\r\n>>> validators.ipv4(a, private=False)\r\nValidationError(func=ipv4, args={'value': '1.1.1.1', 'private': False})\r\n```\r\n\r\nExpected Result:\r\n```\r\n❯ python3.11\r\niPython 3.11.7 (main, Dec  4 2023, 18:10:11) [Clang 15.0.0 (clang-1500.1.0.2.5)] on darwin\r\nType \"help\", \"copyright\", \"credits\" or \"license\" for more information.\r\n>>> import validators\r\n>>> a = \"1.1.1.1\"\r\n>>> validators.ipv4(a)\r\nTrue\r\n>>> validators.ipv4(a, private=True)\r\nValidationError(func=ipv4, args={'value': '1.1.1.1', 'private': True})\r\n>>> validators.ipv4(a, private=False)\r\nTrue\r\n```\r\n\r\nI also noticed there are no unit tests that cover the above scenarios.\r\n\r\n",
+    "difficulty": "medium",
+    "notes": "Medium: the issue has a clear REPL repro, but the fix means reworking the private/public boolean logic in _check_private_ip so that private=False accepts public IPs. Upstream adds parametrized private=False cases to tests/test_ip_address.py (3 fail at base).",
+    "results": [
+      {
+        "eval": "baseline",
+        "category": "step limit",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 109477,
+        "run_id": "20261114-115856"
+      },
+      {
+        "eval": "day6",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 25,
+        "tokens": 90128,
+        "run_id": "20261127-181316"
+      }
+    ]
+  }
+]

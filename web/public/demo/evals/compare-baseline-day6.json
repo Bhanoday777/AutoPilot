@@ -1,0 +1,260 @@
+{
+  "a": "baseline",
+  "b": "day6",
+  "original": {
+    "a_resolved": 2,
+    "a_scored": 9,
+    "b_resolved": 3,
+    "b_scored": 9
+  },
+  "held_out": {
+    "resolved": 0,
+    "scored": 3
+  },
+  "cases": [
+    {
+      "case_id": "boltons-393",
+      "difficulty": "hard",
+      "change": "still_unresolved",
+      "a": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 90620,
+        "seconds": 1021.0,
+        "difficulty": "hard"
+      },
+      "b": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 82367,
+        "seconds": 1024.0,
+        "difficulty": "hard"
+      }
+    },
+    {
+      "case_id": "cachetools-405",
+      "difficulty": "easy",
+      "change": "still_unresolved",
+      "a": {
+        "category": "fix breaks existing tests",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 110469,
+        "seconds": 1207.4,
+        "difficulty": "easy"
+      },
+      "b": {
+        "category": "fix breaks existing tests",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 115324,
+        "seconds": 1262.7,
+        "difficulty": "easy"
+      }
+    },
+    {
+      "case_id": "cachetools-423",
+      "difficulty": "medium",
+      "change": "still_resolved",
+      "a": {
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 13,
+        "tokens": 40749,
+        "seconds": 485.1,
+        "difficulty": "medium"
+      },
+      "b": {
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 10,
+        "tokens": 31589,
+        "seconds": 363.2,
+        "difficulty": "medium"
+      }
+    },
+    {
+      "case_id": "inflect-242",
+      "difficulty": "easy",
+      "change": "newly_resolved",
+      "a": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 74233,
+        "seconds": 1035.1,
+        "difficulty": "easy"
+      },
+      "b": {
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 15,
+        "tokens": 37081,
+        "seconds": 365.2,
+        "difficulty": "easy"
+      }
+    },
+    {
+      "case_id": "more-itertools-1304",
+      "difficulty": "medium",
+      "change": "regressed",
+      "a": {
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 16,
+        "tokens": 48298,
+        "seconds": 483.8,
+        "difficulty": "medium"
+      },
+      "b": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 77853,
+        "seconds": 905.3,
+        "difficulty": "medium"
+      }
+    },
+    {
+      "case_id": "parse-220",
+      "difficulty": "hard",
+      "change": "still_unresolved",
+      "a": {
+        "category": "step limit",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 99736,
+        "seconds": 1294.9,
+        "difficulty": "hard"
+      },
+      "b": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 102756,
+        "seconds": 1263.2,
+        "difficulty": "hard"
+      }
+    },
+    {
+      "case_id": "semver-484",
+      "difficulty": "medium",
+      "change": "still_unresolved",
+      "a": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 97366,
+        "seconds": 1025.8,
+        "difficulty": "medium"
+      },
+      "b": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 75185,
+        "seconds": 1020.7,
+        "difficulty": "medium"
+      }
+    },
+    {
+      "case_id": "tabulate-267",
+      "difficulty": "easy",
+      "change": "still_unresolved",
+      "a": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 80010,
+        "seconds": 964.1,
+        "difficulty": "easy"
+      },
+      "b": {
+        "category": "no source change",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 69314,
+        "seconds": 904.4,
+        "difficulty": "easy"
+      }
+    },
+    {
+      "case_id": "validators-373",
+      "difficulty": "medium",
+      "change": "newly_resolved",
+      "a": {
+        "category": "step limit",
+        "verdict": "rejected",
+        "steps": 25,
+        "tokens": 109477,
+        "seconds": 1168.6,
+        "difficulty": "medium"
+      },
+      "b": {
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 25,
+        "tokens": 90128,
+        "seconds": 969.7,
+        "difficulty": "medium"
+      }
+    }
+  ],
+  "held_out_cases": [
+    {
+      "case_id": "emoji-117",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 69351,
+      "seconds": 788.5,
+      "difficulty": "medium"
+    },
+    {
+      "case_id": "humanize-333",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 71345,
+      "seconds": 788.3,
+      "difficulty": "easy"
+    },
+    {
+      "case_id": "tenacity-478",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 88183,
+      "seconds": 1146.1,
+      "difficulty": "hard"
+    }
+  ],
+  "categories": [
+    {
+      "category": "resolved",
+      "a": 2,
+      "b": 3
+    },
+    {
+      "category": "fix breaks existing tests",
+      "a": 1,
+      "b": 1
+    },
+    {
+      "category": "no source change",
+      "a": 4,
+      "b": 5
+    },
+    {
+      "category": "step limit",
+      "a": 2,
+      "b": 0
+    }
+  ],
+  "notes": [
+    "Small sample: with 9 original cases, one case is 11 points of resolve rate, and each case ran once (pass@1); changes of one or two cases may be noise.",
+    "Mixed providers in baseline (a fallback model finished these): parse-220, validators-373."
+  ]
+}

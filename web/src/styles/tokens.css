@@ -1,0 +1,121 @@
+/*
+  Direction A, "Magenta Line". In a glass cockpit the magenta line is the route the autopilot is
+  flying, so the accent marks only "where the agent is now": the current step, focus and the one
+  primary action. Verdict colours (green / red / amber) are separate and always come with an icon
+  and a word. Greys are true neutrals. Contrast pairs are checked in the review pass (WCAG AA).
+*/
+:root {
+  color-scheme: light;
+  --bg: #f3f3f1;
+  --surface: #fbfbfa;
+  --raised: #ffffff;
+  --line: #d6d6d1;
+  --line-strong: #8a8a84;
+  --text: #1b1b1a;
+  --muted: #55554f;
+  --faint: #6b6b66;
+
+  --accent: #b0166c;
+  --accent-weak: #f6e1ec;
+  --on-accent: #ffffff;
+
+  --ok: #2b7337;
+  --ok-weak: #e3f0e4;
+  --bad: #b2352a;
+  --bad-weak: #f7e3e0;
+  --warn: #8a5800;
+  --warn-weak: #f5ead6;
+
+  --add: #e3f0e3;
+  --add-strong: #c9e3c9;
+  --del: #f8e4e1;
+  --del-strong: #efc9c3;
+
+  /* syntax highlighting (Shiki css-variables theme) */
+  --shiki-foreground: var(--text);
+  --shiki-background: transparent;
+  --shiki-token-keyword: #8a3b12;
+  --shiki-token-string: #5a6516;
+  --shiki-token-string-expression: #5a6516;
+  --shiki-token-comment: var(--faint);
+  --shiki-token-constant: #8a3b12;
+  --shiki-token-function: var(--text);
+  --shiki-token-parameter: var(--text);
+  --shiki-token-punctuation: var(--muted);
+  --shiki-token-link: var(--accent);
+
+  --font: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --r: 3px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Dark: mid-graphite, not near-black. Listed twice: once for the OS setting, once for the manual toggle. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1d1d1c;
+    --surface: #242423;
+    --raised: #2b2b29;
+    --line: #3a3a38;
+    --line-strong: #7a7a74;
+    --text: #ececea;
+    --muted: #b0b0aa;
+    --faint: #93938d;
+    --accent: #ee62ae;
+    --accent-weak: #3c2231;
+    --on-accent: #1d1d1c;
+    --ok: #74c47f;
+    --ok-weak: #1f3323;
+    --bad: #f07568;
+    --bad-weak: #3d2421;
+    --warn: #e8b04f;
+    --warn-weak: #3a2f1b;
+    --add: #1f3122;
+    --add-strong: #2a4a2f;
+    --del: #3a2421;
+    --del-strong: #5a302a;
+    --shiki-token-keyword: #e89b6c;
+    --shiki-token-string: #bcc66e;
+    --shiki-token-string-expression: #bcc66e;
+    --shiki-token-constant: #e89b6c;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1d1d1c;
+  --surface: #242423;
+  --raised: #2b2b29;
+  --line: #3a3a38;
+  --line-strong: #7a7a74;
+  --text: #ececea;
+  --muted: #b0b0aa;
+  --faint: #93938d;
+  --accent: #ee62ae;
+  --accent-weak: #3c2231;
+  --on-accent: #1d1d1c;
+  --ok: #74c47f;
+  --ok-weak: #1f3323;
+  --bad: #f07568;
+  --bad-weak: #3d2421;
+  --warn: #e8b04f;
+  --warn-weak: #3a2f1b;
+  --add: #1f3122;
+  --add-strong: #2a4a2f;
+  --del: #3a2421;
+  --del-strong: #5a302a;
+  --shiki-token-keyword: #e89b6c;
+  --shiki-token-string: #bcc66e;
+  --shiki-token-string-expression: #bcc66e;
+  --shiki-token-constant: #e89b6c;
+}

@@ -1,0 +1,139 @@
+{
+  "name": "baseline",
+  "created": "2026-11-07",
+  "autopilot_commit": "b907205-dirty",
+  "models": {
+    "groq": "openai/gpt-oss-120b",
+    "openrouter": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "gemini": "gemini-3-flash-preview"
+  },
+  "provider": null,
+  "max_steps": 25,
+  "headline": {
+    "resolved": 2,
+    "scored": 9,
+    "total": 9,
+    "excluded": 0
+  },
+  "cases": [
+    {
+      "case_id": "boltons-393",
+      "difficulty": "hard",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 90620,
+      "seconds": 1021.0,
+      "run_id": "20261109-214641",
+      "note": null
+    },
+    {
+      "case_id": "cachetools-405",
+      "difficulty": "easy",
+      "category": "fix breaks existing tests",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 110469,
+      "seconds": 1207.4,
+      "run_id": "20261109-220508",
+      "note": null
+    },
+    {
+      "case_id": "cachetools-423",
+      "difficulty": "medium",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 13,
+      "tokens": 40749,
+      "seconds": 485.1,
+      "run_id": "20261110-205314",
+      "note": null
+    },
+    {
+      "case_id": "inflect-242",
+      "difficulty": "easy",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 74233,
+      "seconds": 1035.1,
+      "run_id": "20261110-210244",
+      "note": "category corrected from 'step limit' to 'no source change': the only 'source' change was a LICENSE file that inflect's build tooling wrote during install, not the agent (harness bug, fixed in Sandbox.install). The agent made no source edit; verdict unchanged (rejected)."
+    },
+    {
+      "case_id": "more-itertools-1304",
+      "difficulty": "medium",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 16,
+      "tokens": 48298,
+      "seconds": 483.8,
+      "run_id": "20261110-212128",
+      "note": null
+    },
+    {
+      "case_id": "parse-220",
+      "difficulty": "hard",
+      "category": "step limit",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 99736,
+      "seconds": 1294.9,
+      "run_id": "20261110-213335",
+      "note": "Groq's daily quota ran out mid-case: 21 steps on groq gpt-oss-120b, 4 on openrouter nemotron-3-ultra:free."
+    },
+    {
+      "case_id": "semver-484",
+      "difficulty": "medium",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 97366,
+      "seconds": 1025.8,
+      "run_id": "20261114-112258",
+      "note": null
+    },
+    {
+      "case_id": "tabulate-267",
+      "difficulty": "easy",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 80010,
+      "seconds": 964.1,
+      "run_id": "20261114-114126",
+      "note": null
+    },
+    {
+      "case_id": "validators-373",
+      "difficulty": "medium",
+      "category": "step limit",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 109477,
+      "seconds": 1168.6,
+      "run_id": "20261114-115856",
+      "note": "Groq's daily quota ran out mid-case: 14 steps on groq gpt-oss-120b, 11 on openrouter nemotron-3-ultra:free."
+    }
+  ],
+  "by_difficulty": {
+    "hard": {
+      "resolved": 0,
+      "scored": 2
+    },
+    "easy": {
+      "resolved": 0,
+      "scored": 3
+    },
+    "medium": {
+      "resolved": 2,
+      "scored": 4
+    }
+  },
+  "categories": {
+    "no source change": 4,
+    "fix breaks existing tests": 1,
+    "resolved": 2,
+    "step limit": 2
+  }
+}

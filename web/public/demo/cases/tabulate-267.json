@@ -1,0 +1,27 @@
+{
+  "id": "tabulate-267",
+  "repo": "https://github.com/astanin/python-tabulate.git",
+  "issue_url": "https://github.com/astanin/python-tabulate/issues/267",
+  "issue_title": "SEPARATING_LINE does not work with dataclasses",
+  "issue_body": "Using tabulate to print a list of dataclasses when one or more rows is SEPARATING_LINE, produces:\r\n\r\n```\r\n  File \"....\\.venv\\lib\\site-packages\\tabulate\\__init__.py\", line 1451, in <listcomp>\r\n    rows = [[getattr(row, f) for f in field_names] for row in rows ]\r\nAttributeError: 'str' object has no attribute '<the first attribute of dataclass>'\r\n```\r\n\r\nCan be assigned to me, I have a fix.",
+  "difficulty": "easy",
+  "notes": "Easy: the traceback in the issue points at the exact list comprehension; the fix is a one-line separator check. Upstream adds a dataclass + SEPARATING_LINE test to test/test_input.py.",
+  "results": [
+    {
+      "eval": "baseline",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 80010,
+      "run_id": "20261114-114126"
+    },
+    {
+      "eval": "day6",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 69314,
+      "run_id": "20261126-131304"
+    }
+  ]
+}

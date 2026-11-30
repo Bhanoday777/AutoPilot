@@ -1,0 +1,169 @@
+{
+  "name": "day6",
+  "created": "2026-11-14",
+  "autopilot_commit": "bf19ddf-dirty",
+  "models": {
+    "groq": "openai/gpt-oss-120b"
+  },
+  "provider": "groq",
+  "max_steps": 25,
+  "headline": {
+    "resolved": 3,
+    "scored": 12,
+    "total": 12,
+    "excluded": 0
+  },
+  "cases": [
+    {
+      "case_id": "boltons-393",
+      "difficulty": "hard",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 82367,
+      "seconds": 1024.0,
+      "run_id": "20261116-132428",
+      "note": null
+    },
+    {
+      "case_id": "cachetools-405",
+      "difficulty": "easy",
+      "category": "fix breaks existing tests",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 115324,
+      "seconds": 1262.7,
+      "run_id": "20261116-134301",
+      "note": null
+    },
+    {
+      "case_id": "cachetools-423",
+      "difficulty": "medium",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 10,
+      "tokens": 31589,
+      "seconds": 363.2,
+      "run_id": "20261116-140553",
+      "note": null
+    },
+    {
+      "case_id": "emoji-117",
+      "difficulty": "medium",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 69351,
+      "seconds": 788.5,
+      "run_id": "20261123-151715",
+      "note": null
+    },
+    {
+      "case_id": "humanize-333",
+      "difficulty": "easy",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 71345,
+      "seconds": 788.3,
+      "run_id": "20261123-153316",
+      "note": null
+    },
+    {
+      "case_id": "inflect-242",
+      "difficulty": "easy",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 15,
+      "tokens": 37081,
+      "seconds": 365.2,
+      "run_id": "20261123-154834",
+      "note": null
+    },
+    {
+      "case_id": "more-itertools-1304",
+      "difficulty": "medium",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 77853,
+      "seconds": 905.3,
+      "run_id": "20261123-155611",
+      "note": null
+    },
+    {
+      "case_id": "parse-220",
+      "difficulty": "hard",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 102756,
+      "seconds": 1263.2,
+      "run_id": "20261124-134117",
+      "note": null
+    },
+    {
+      "case_id": "semver-484",
+      "difficulty": "medium",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 75185,
+      "seconds": 1020.7,
+      "run_id": "20261124-140339",
+      "note": null
+    },
+    {
+      "case_id": "tabulate-267",
+      "difficulty": "easy",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 69314,
+      "seconds": 904.4,
+      "run_id": "20261126-131304",
+      "note": null
+    },
+    {
+      "case_id": "tenacity-478",
+      "difficulty": "hard",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 88183,
+      "seconds": 1146.1,
+      "run_id": "20261126-132929",
+      "note": null
+    },
+    {
+      "case_id": "validators-373",
+      "difficulty": "medium",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 25,
+      "tokens": 90128,
+      "seconds": 969.7,
+      "run_id": "20261127-181316",
+      "note": null
+    }
+  ],
+  "by_difficulty": {
+    "hard": {
+      "resolved": 0,
+      "scored": 3
+    },
+    "easy": {
+      "resolved": 1,
+      "scored": 4
+    },
+    "medium": {
+      "resolved": 2,
+      "scored": 5
+    }
+  },
+  "categories": {
+    "no source change": 8,
+    "fix breaks existing tests": 1,
+    "resolved": 3
+  }
+}

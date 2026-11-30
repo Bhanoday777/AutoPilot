@@ -1,0 +1,27 @@
+{
+  "id": "inflect-242",
+  "repo": "https://github.com/jaraco/inflect.git",
+  "issue_url": "https://github.com/jaraco/inflect/issues/242",
+  "issue_title": "number_to_words leaks IndexError instead of NumOutOfRangeError for huge inputs",
+  "issue_body": "Hi,\n\nFound via an adversarial test pass on `inflect/__init__.py` against the main branch (version `7.5.1.dev33+g262a247d2`).\n\n`engine().number_to_words(n)` is documented to raise `NumOutOfRangeError` for out-of-range inputs (the exception is imported and advertised). For numbers requiring magnitude index >= 12 (roughly 10^36 and above), instead of that documented exception, an uncaught `IndexError: list index out of range` leaks from `tenfn` at `inflect/__init__.py:3699`.\n\n## Minimal repro\n\n```python\nimport inflect\np = inflect.engine()\np.number_to_words(10**40)\n# Expected: raises NumOutOfRangeError\n# Actual: IndexError: list index out of range\n#         from tenfn -> mill[mindex] (inflect/__init__.py:3699)\n```\n\nSame failure mode at `10**36`, `10**40`, and `10**100` (all parametrized in my probe; all three exhibit the same IndexError).\n\n## Why it matters\n\nLibrary users who wrap calls in `try: ... except NumOutOfRangeError` (which is the documented contract) will not catch `IndexError`. Their code will crash unexpectedly when given a number above the supported range.\n\n## Suggested fix\n\nEither expand the `mill` table to cover larger magnitudes (probably impractical past a point), or guard `mill[mindex]` in `tenfn` with a magnitude-bounds check that raises `NumOutOfRangeError` when the magnitude would exceed `len(mill) - 1`.\n\nHappy to send a PR if helpful. Thanks for the library.",
+  "difficulty": "easy",
+  "notes": "Easy: the issue gives a minimal repro and the traceback names tenfn; the fix is a one-line change to use millfn(), which already raises NumOutOfRangeError.",
+  "results": [
+    {
+      "eval": "baseline",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 74233,
+      "run_id": "20261110-210244"
+    },
+    {
+      "eval": "day6",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 15,
+      "tokens": 37081,
+      "run_id": "20261123-154834"
+    }
+  ]
+}

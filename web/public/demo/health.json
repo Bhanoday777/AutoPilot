@@ -1,0 +1,31 @@
+{
+  "status": "degraded",
+  "docker": {
+    "ok": false,
+    "detail": "demo mode (read-only)"
+  },
+  "providers": [
+    {
+      "name": "groq",
+      "model": "openai/gpt-oss-120b"
+    },
+    {
+      "name": "openrouter",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+    },
+    {
+      "name": "gemini",
+      "model": "gemini-3-flash-preview"
+    }
+  ],
+  "db": {
+    "ok": true
+  },
+  "worker": {
+    "running": false
+  },
+  "queue": {
+    "queued": 0,
+    "running": 0
+  }
+}

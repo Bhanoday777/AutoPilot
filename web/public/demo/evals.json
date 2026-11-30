@@ -1,0 +1,36 @@
+[
+  {
+    "name": "baseline",
+    "created": "2026-11-07",
+    "autopilot_commit": "b907205-dirty",
+    "models": {
+      "groq": "openai/gpt-oss-120b",
+      "openrouter": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "gemini": "gemini-3-flash-preview"
+    },
+    "provider": null,
+    "max_steps": 25,
+    "headline": {
+      "resolved": 2,
+      "scored": 9,
+      "total": 9,
+      "excluded": 0
+    }
+  },
+  {
+    "name": "day6",
+    "created": "2026-11-14",
+    "autopilot_commit": "bf19ddf-dirty",
+    "models": {
+      "groq": "openai/gpt-oss-120b"
+    },
+    "provider": "groq",
+    "max_steps": 25,
+    "headline": {
+      "resolved": 3,
+      "scored": 12,
+      "total": 12,
+      "excluded": 0
+    }
+  }
+]

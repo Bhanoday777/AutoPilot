@@ -1,0 +1,19 @@
+{
+  "id": "emoji-117",
+  "repo": "https://github.com/carpedm20/emoji.git",
+  "issue_url": "https://github.com/carpedm20/emoji/issues/117",
+  "issue_title": "emoji_lis() function doesn't work for some sequence emotes",
+  "issue_body": "Hi there, I'm noticing that in some circumstances, eg the UK nation flag emoji of Scotland, England and Wales, this function isn't spitting out the complete sequence. Instead, the function just provides a generic black flag emoji with none of the other codepoints that are apparently specified in the unicode_codesi.py file. Is this a bug and if so, how would I fix it?",
+  "difficulty": "medium",
+  "notes": "Medium: emoji_lis must match whole multi-codepoint sequences (flags) instead of single characters. BORDERLINE: the hidden test also checks emoji_count(), which shares the per-character logic but is not mentioned in the issue. HELD-OUT (Day 6): added before any Day 6 run, never used while tuning.",
+  "results": [
+    {
+      "eval": "day6",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 69351,
+      "run_id": "20261123-151715"
+    }
+  ]
+}

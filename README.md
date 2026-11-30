@@ -309,7 +309,7 @@ The CLI and a local web API drive the **same core**: the API wraps the agent, ve
 eval data; it doesn't change what they do.
 
 ```
- CLI (python -m autopilot.cli fix | eval | compare)        Browser / Day 8 web app
+ CLI (python -m autopilot.cli fix | eval | compare)        Web app (web/, Day 8)       
             │                                                     │  HTTP + SSE (127.0.0.1)
             │                                        FastAPI app (autopilot/server/app.py)
             │                                   routes: runs · events (SSE) · pr · cases · evals
@@ -373,6 +373,66 @@ This server can run code and open pull requests, so:
   fail if any of them appear.
 - **Limits:** request bodies over 64 KB are rejected (413); every field is validated.
 
+## Web app (Day 8)
+
+A local web app to start runs, follow them live, replay finished ones step by step, preview and open
+the pull request, and read the evals. The same app also builds as a **read-only demo** from the
+exported JSON, for GitHub Pages. Details: [`web/README.md`](web/README.md).
+
+![A finished run: the step timeline, the verifier's checks and the final diff](docs/screenshots/run-replay-light.png)
+
+| Live run (real backend, mid-run) | Dashboard | Eval compare (dark) | Phone (390 px) |
+|---|---|---|---|
+| ![Live run](docs/screenshots/live-run.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Eval compare](docs/screenshots/eval-compare-dark.png) | ![Run on a phone](docs/screenshots/run-phone.png) |
+
+```powershell
+python -m autopilot.cli serve        # terminal 1: the API on 127.0.0.1:8000
+cd web; npm install; npm run dev     # terminal 2: http://localhost:5173 (paste AUTOPILOT_API_TOKEN in Settings)
+npm run build:demo                   # read-only demo in web/dist-demo (deployed by .github/workflows/pages.yml)
+```
+
+### Full stack
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React app (web/)<br/>Dashboard, Runs, Live run, Replay,<br/>PR panel, Evals, Cases, Settings"]
+  end
+  subgraph Local["Your machine (127.0.0.1 only)"]
+    API["FastAPI<br/>autopilot/server"]
+    DB[("SQLite index<br/>data/autopilot.db")]
+    W["Worker thread<br/>one job at a time"]
+    CORE["Core engine<br/>Agent, tools, verifier, pr_flow"]
+    SB["Docker sandbox"]
+    FILES["runs/&lt;id&gt;/ files"]
+  end
+  LLM["Free LLM providers<br/>Groq, Gemini, OpenRouter"]
+  GH["GitHub REST API"]
+  PAGES["GitHub Pages<br/>read-only demo"]
+
+  UI -- "GET JSON, POST with Bearer token" --> API
+  API -- "SSE: status, step, end<br/>(resume with ?after / Last-Event-ID)" --> UI
+  API <--> DB
+  API -- enqueue / cancel --> W
+  W --> CORE
+  CORE <--> SB
+  CORE <--> LLM
+  CORE --> FILES
+  FILES -- import-history --> DB
+  CORE -- "open PR (verified only, allowlisted owner)" --> GH
+  API -- "export-demo: web/public/demo/*.json" --> PAGES
+```
+
+- **Live runs** follow the SSE stream; on a dropped connection the app reconnects itself with
+  `?after=<last event id>` and drops any event it has already seen, and it closes the stream on `end`.
+- **Design:** "Magenta Line". In a glass cockpit the magenta line is the route the autopilot is flying,
+  so the one accent marks only where the agent is now (the current step), focus and the primary action.
+  Verdicts use green / red / amber, always with an icon and a word. Barlow Semi Condensed for the UI,
+  IBM Plex Mono for data. No blue or purple: `npm run lint` fails on any hue in 200°–300°.
+- **Safety in the UI:** the token lives only in this browser's local storage and is sent only on POSTs;
+  the demo build never reads, stores or sends one, and refuses every write. Everything shown from the
+  backend is redacted again in the browser (keys, tokens, absolute paths).
+
 ## Layout
 
 ```
@@ -401,6 +461,9 @@ docker/Dockerfile.sandbox
 examples/toy_repo/   # planted bug (median of an even-length list) + ISSUE.md
 scripts/smoke_test.py
 tests/               # offline unit tests (fake sandbox + fake LLM, no API calls)
+web/                 # Day 8 React app: src/ (pages, components, lib), e2e/, public/demo/ (exported JSON)
+docs/screenshots/    # README screenshots
+.github/workflows/pages.yml  # builds and publishes the read-only demo
 ```
 
 ## Roadmap
@@ -412,4 +475,4 @@ tests/               # offline unit tests (fake sandbox + fake LLM, no API calls
 - [x] Day 5: eval set of 8–10 bugs
 - [x] Day 6: fix failure patterns + results table
 - [x] Day 7: backend API, job queue, live streaming, demo export
-- [ ] Day 8: web app (live runs, replay, evals, demo mode)
+- [x] Day 8: web app (live runs, replay, evals, demo mode)

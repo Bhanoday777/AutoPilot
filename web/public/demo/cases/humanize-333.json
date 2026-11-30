@@ -1,0 +1,19 @@
+{
+  "id": "humanize-333",
+  "repo": "https://github.com/python-humanize/humanize.git",
+  "issue_url": "https://github.com/python-humanize/humanize/issues/333",
+  "issue_title": "naturaldelta() raises OverflowError on float('inf') instead of returning it unchanged",
+  "issue_body": "### Summary\n`naturaldelta()` documents that a non-finite float value is \"returned unchanged.\" `nan` is handled (its `int()` raises `ValueError`, which is caught), but `float('inf')`/`float('-inf')` raise an uncaught `OverflowError` from `int(value)`, because the `except (ValueError, TypeError)` clause omits `OverflowError`. The behavior is asymmetric and contradicts the docstring.\n\n### Reproduction\n```python\nimport humanize\nprint(humanize.naturaldelta(float(\"nan\")))   # 'nan'   (handled)\nprint(humanize.naturaldelta(float(\"inf\")))   # OverflowError: cannot convert float infinity to integer\n```\n\n### Expected\n`naturaldelta(float(\"inf\"))` returns the value unchanged (symmetric with `nan`), per the docstring.\n\n### Actual\nUncaught `OverflowError`.\n\n### Fix sketch\nInclude `OverflowError` in the caught exceptions around the `int(value)` guard (time.py ~L149).\n\n### Environment\nhumanize 4.15.1.dev (main @ c2c410c), Python 3.12.\n",
+  "difficulty": "easy",
+  "notes": "Easy: the issue gives a two-line repro and names the documented behaviour (non-finite floats returned unchanged); the fix catches OverflowError for inf. HELD-OUT (Day 6): added before any Day 6 run, never used while tuning. setup_cmd installs the project's own declared test extra (.[tests]: freezegun, pytest-benchmark, ...).",
+  "results": [
+    {
+      "eval": "day6",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 71345,
+      "run_id": "20261123-153316"
+    }
+  ]
+}

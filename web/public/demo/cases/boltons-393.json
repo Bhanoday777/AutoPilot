@@ -1,0 +1,27 @@
+{
+  "id": "boltons-393",
+  "repo": "https://github.com/mahmoud/boltons.git",
+  "issue_url": "https://github.com/mahmoud/boltons/issues/393",
+  "issue_title": "Bug: `research` fails to traverse identical small tuples.",
+  "issue_body": "Test case shows the issue:\n\n```python\nimport boltons.iterutils\n\ndef test_research_tuples():\n\n\n    literal_tree = {\n            \"maybe\" : (\"hello\",),\n            \"another\" : (\"hello\",),\n        }\n\n    assert id(literal_tree[\"maybe\"]) == id(literal_tree[\"another\"])\n\n    dynamic_tree = {\n            \"maybe\" : tuple([\"hello\"]),\n            \"another\" : tuple([\"hello\",]),    \n    }\n\n    assert id(dynamic_tree[\"maybe\"]) != id(dynamic_tree[\"another\"])\n    \n\n    assert boltons.iterutils.research(\n        root=literal_tree,\n    ) == [\n        ((None,), literal_tree),\n        ((\"maybe\",), (\"hello\",)),\n        ((\"maybe\", 0,), \"hello\"),\n        # ((\"another\",), (\"hello\",)),\n        # ((\"another\", 0,), \"hello\"),\n    ]\n\n    assert boltons.iterutils.research(\n        root=dynamic_tree,\n    ) == [\n        ((None,), dynamic_tree),\n        ((\"maybe\",), (\"hello\",)),\n        ((\"maybe\", 0,), \"hello\"),\n        ((\"another\",), (\"hello\",)),\n        ((\"another\", 0,), \"hello\"),\n    ]\n```\n\nThe problem is that in remap transformations on identical objects are cached in the registry and thus never `enter`-ed and `research` only returns objects that are traversed.",
+  "difficulty": "hard",
+  "notes": "Hard: the cause is an object-identity cache deep inside remap() (a long, general traversal function) that research() relies on; the fix is to let research() bypass that cache. Upstream adds a research-with-identical-tuples test to tests/test_iterutils.py.",
+  "results": [
+    {
+      "eval": "baseline",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 90620,
+      "run_id": "20261109-214641"
+    },
+    {
+      "eval": "day6",
+      "category": "no source change",
+      "verdict": "rejected",
+      "steps": 25,
+      "tokens": 82367,
+      "run_id": "20261116-132428"
+    }
+  ]
+}
