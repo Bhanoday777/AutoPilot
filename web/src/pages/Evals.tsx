@@ -3,7 +3,9 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useCompare, useEval, useEvals } from "../api/queries";
 import type { ChangeCode, CompareCase, CompareCategory, EvalCase } from "../api/types";
 import { PairedBars, ShareBars } from "../components/Charts";
+import { CaseTiles } from "../components/CaseTiles";
 import { RunLink } from "../components/RunLink";
+import { RunMatrix } from "../components/RunMatrix";
 import { Empty, ErrorState, Skeleton } from "../components/States";
 import { VerdictBadge } from "../components/VerdictBadge";
 import { day, duration, humanize, num, pct } from "../lib/format";
@@ -13,6 +15,30 @@ const DIFFICULTY_ORDER = ["easy", "medium", "hard"];
 const byDifficulty = (a: string, b: string) => DIFFICULTY_ORDER.indexOf(a) - DIFFICULTY_ORDER.indexOf(b);
 
 // ---- list ---------------------------------------------------------------------------------------
+
+/** One eval as a section: the headline in big type, then its cases as tiles. */
+function EvalSummary({ name }: { name: string }) {
+  const ev = useEval(name);
+  if (ev.isPending) return <Skeleton lines={4} label={`Loading ${name}`} />;
+  if (ev.isError || !ev.data) return null;
+  const e = ev.data;
+  const models = Object.entries(e.models).map(([p, m]) => `${p} ${m}`).join(", ");
+  return (
+    <section className="block eval-section" aria-labelledby={`eval-${e.name}`}>
+      <div className="eval-head">
+        <div>
+          <h2 id={`eval-${e.name}`}><Link to={`/evals/${encodeURIComponent(e.name)}`}>{e.name}</Link></h2>
+          <p className="muted">{day(e.created)}, {models}, up to {e.max_steps} steps per case.</p>
+        </div>
+        <p className="big-score" aria-label={`${e.headline.resolved} of ${e.headline.scored} cases resolved`}>
+          <span className="big-number">{e.headline.resolved} of {e.headline.scored}</span>
+          <span className="big-caption">resolved</span>
+        </p>
+      </div>
+      <CaseTiles cases={e.cases as unknown as EvalCase[]} />
+    </section>
+  );
+}
 
 export function EvalsList() {
   const evals = useEvals();
@@ -25,36 +51,11 @@ export function EvalsList() {
         <h1 className="page-title">Evals</h1>
         {latest && previous ? <Link className="btn" to={`/evals/compare?a=${previous.name}&b=${latest.name}`}>Compare {previous.name} and {latest.name}</Link> : null}
       </div>
-      <p className="muted measure">Each eval runs the agent once on every case (pass@1) and lets the verifier judge the fix.</p>
+      <p className="muted measure">Each eval runs the agent on every bug case and lets the verifier judge the fix. Filled tiles are resolved cases; outlined tiles are not.</p>
       {evals.isPending ? <Skeleton lines={4} label="Loading evals" />
         : evals.isError ? <ErrorState error={evals.error} onRetry={() => void evals.refetch()} what="evals" />
-          : !sorted.length ? <Empty title="No evals yet">Run <code>python -m autopilot.cli eval</code> to create one.</Empty>
-            : (
-              <table className="data">
-                <thead>
-                  <tr>
-                    <th scope="col">Eval</th>
-                    <th scope="col">Date</th>
-                    <th scope="col" className="num-col">Resolved</th>
-                    <th scope="col" className="num-col">Rate</th>
-                    <th scope="col">Models</th>
-                    <th scope="col">Commit</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sorted.map((e) => (
-                    <tr key={e.name}>
-                      <td data-label="Eval"><Link to={`/evals/${encodeURIComponent(e.name)}`} className="mono">{e.name}</Link></td>
-                      <td data-label="Date" className="mono">{day(e.created)}</td>
-                      <td data-label="Resolved" className="num-col mono">{e.headline.resolved} of {e.headline.scored}</td>
-                      <td data-label="Rate" className="num-col mono">{pct(e.headline.resolved ?? 0, e.headline.scored ?? 0)}</td>
-                      <td data-label="Models" className="mono cell-wrap">{Object.entries(e.models).map(([p, m]) => `${p} ${m}`).join(", ")}</td>
-                      <td data-label="Commit" className="mono">{e.autopilot_commit}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+          : !sorted.length ? <Empty title="No evals yet">Run <code>autopilot eval</code> to create one.</Empty>
+            : sorted.map((e) => <EvalSummary key={e.name} name={e.name} />)}
     </div>
   );
 }
@@ -69,7 +70,7 @@ export function EvalDetail() {
   if (ev.isError) {
     return (
       <div className="page">
-        <p className="crumb"><Link to="/evals">Evals</Link> / <span className="mono">{name}</span></p>
+        <p className="crumb"><Link to="/evals">Evals</Link> / {name}</p>
         <ErrorState error={ev.error} onRetry={() => void ev.refetch()} what="the eval" />
       </div>
     );
@@ -80,24 +81,29 @@ export function EvalDetail() {
 
   return (
     <div className="page">
-      <p className="crumb"><Link to="/evals">Evals</Link> / <span className="mono">{e.name}</span></p>
-      <h1 className="page-title">Eval {e.name}</h1>
+      <p className="crumb"><Link to="/evals">Evals</Link> / {e.name}</p>
+      <div className="eval-head">
+        <h1 className="page-title">{e.name}</h1>
+        <p className="big-score" aria-label={`${e.headline.resolved} of ${e.headline.scored} cases resolved`}>
+          <span className="big-number">{e.headline.resolved} of {e.headline.scored}</span>
+          <span className="big-caption">resolved, {pct(e.headline.resolved ?? 0, e.headline.scored ?? 0)}</span>
+        </p>
+      </div>
       <dl className="readouts">
-        <div><dt>Resolved</dt><dd className="mono">{e.headline.resolved}<span className="faint">/{e.headline.scored}</span></dd></div>
-        <div><dt>Rate</dt><dd className="mono">{pct(e.headline.resolved ?? 0, e.headline.scored ?? 0)}</dd></div>
-        <div><dt>Date</dt><dd className="mono">{day(e.created)}</dd></div>
-        <div><dt>Step limit</dt><dd className="mono">{e.max_steps}</dd></div>
+        <div><dt>Date</dt><dd>{day(e.created)}</dd></div>
+        <div><dt>Step limit</dt><dd>{e.max_steps}</dd></div>
         <div><dt>Commit</dt><dd className="mono">{e.autopilot_commit}</dd></div>
-        <div><dt>Models</dt><dd className="mono">{Object.entries(e.models).map(([p, m]) => `${p} ${m}`).join(", ")}</dd></div>
+        <div><dt>Models</dt><dd>{Object.entries(e.models).map(([p, m]) => `${p} ${m}`).join(", ")}</dd></div>
       </dl>
+      <CaseTiles cases={cases} />
       <div className="two-col">
         <ShareBars caption="Resolved by difficulty"
           rows={Object.entries(e.by_difficulty).sort(([a], [b]) => byDifficulty(a, b))
             .map(([k, v]) => ({ label: humanize(k), part: v.resolved ?? 0, whole: v.scored ?? 0 }))} />
         <ShareBars caption="Outcome categories" partLabel="cases"
-          rows={categories.map(([k, v]) => ({ label: humanize(k), part: v, whole: cases.length }))} />
+          rows={categories.map(([k, v]) => ({ label: humanize(k), part: v, whole: cases.length, tone: k === "resolved" ? "ok" : "neutral" }))} />
       </div>
-      <h2>Cases</h2>
+      <h2>Every case</h2>
       <CasesResultTable cases={cases} />
     </div>
   );
@@ -128,7 +134,7 @@ function CasesResultTable({ cases }: { cases: EvalCase[] }) {
             <td data-label="Steps" className="num-col mono">{c.steps ?? "–"}</td>
             <td data-label="Tokens" className="num-col mono">{num(c.tokens)}</td>
             <td data-label="Time" className="num-col mono">{duration(c.seconds)}</td>
-            <td data-label="Run"><RunLink id={c.run_id} /></td>
+            <td data-label="Run"><span className="run-cell">{c.trace ? <RunMatrix trace={c.trace} budget={25} size="s" /> : null}<RunLink id={c.run_id} /></span></td>
           </tr>
         ))}
       </tbody>
@@ -225,8 +231,8 @@ export function EvalCompare() {
                         <td data-label="Case"><Link className="mono" to={`/cases/${encodeURIComponent(c.case_id)}`}>{c.case_id}</Link></td>
                         <td data-label="Difficulty">{humanize(c.difficulty)}</td>
                         <td data-label="Change"><ChangeLabel code={c.change} /></td>
-                        <td data-label={a}>{c.a ? <span>{humanize(c.a.category)}</span> : <span className="faint">not run</span>}</td>
-                        <td data-label={b}>{c.b ? <span>{humanize(c.b.category)}</span> : <span className="faint">not run</span>}</td>
+                        <td data-label={a}>{c.a ? <span className="side-cell">{c.a.trace ? <RunMatrix trace={c.a.trace} budget={25} size="s" /> : null}<span>{humanize(c.a.category)}</span></span> : <span className="faint">not run</span>}</td>
+                        <td data-label={b}>{c.b ? <span className="side-cell">{c.b.trace ? <RunMatrix trace={c.b.trace} budget={25} size="s" /> : null}<span>{humanize(c.b.category)}</span></span> : <span className="faint">not run</span>}</td>
                         <td data-label="Steps" className="num-col mono">{c.a?.steps ?? "–"} → {c.b?.steps ?? "–"}</td>
                         <td data-label="Tokens" className="num-col mono">{num(c.a?.tokens)} → {num(c.b?.tokens)}</td>
                       </tr>

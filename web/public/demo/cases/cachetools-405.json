@@ -13,7 +13,8 @@
       "verdict": "rejected",
       "steps": 25,
       "tokens": 110469,
-      "run_id": "20261109-220508"
+      "run_id": "20261109-220508",
+      "trace": "eeerwfewpfeeeefeeeefeeeef"
     },
     {
       "eval": "day6",
@@ -21,7 +22,8 @@
       "verdict": "rejected",
       "steps": 25,
       "tokens": 115324,
-      "run_id": "20261116-134301"
+      "run_id": "20261116-134301",
+      "trace": "eerwfeewfeeeeefeeeeefeeee"
     }
   ]
 }

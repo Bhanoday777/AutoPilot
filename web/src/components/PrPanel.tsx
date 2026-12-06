@@ -16,7 +16,7 @@ export function PrPanel({ run }: { run: Run }) {
   const pr = usePullRequest(run.id);
   const [confirming, setConfirming] = useState(false);
 
-  if (state.kind === "hidden") return null;
+  if (state.kind === "hidden" || state.kind === "demo") return null;
 
   const preview = pr.data;
   const error = pr.error instanceof ApiError ? pr.error.message : pr.error ? "The request failed." : null;
@@ -31,7 +31,7 @@ export function PrPanel({ run }: { run: Run }) {
             <ExternalLink className="icon icon-inline" aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a>
         </p>
       ) : null}
-      {state.kind === "demo" || state.kind === "waiting" ? <p className="muted">{state.message}</p> : null}
+      {state.kind === "waiting" ? <p className="muted">{state.message}</p> : null}
       {state.kind === "needs-token" ? <p className="muted">{state.message} <Link to="/settings">Open settings</Link></p> : null}
       {state.kind === "ready" ? (
         <>

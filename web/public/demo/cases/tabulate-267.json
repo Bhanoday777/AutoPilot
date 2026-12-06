@@ -13,7 +13,17 @@
       "verdict": "rejected",
       "steps": 25,
       "tokens": 80010,
-      "run_id": "20261114-114126"
+      "run_id": "20261114-114126",
+      "trace": "eeeereeeeeeeeeeeeeeeepeee"
+    },
+    {
+      "eval": "day11-smoke",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 24,
+      "tokens": 134132,
+      "run_id": "20261130-132405",
+      "trace": "eeeeeeerrrwfeeeewererppd"
     },
     {
       "eval": "day6",
@@ -21,7 +31,8 @@
       "verdict": "rejected",
       "steps": 25,
       "tokens": 69314,
-      "run_id": "20261126-131304"
+      "run_id": "20261126-131304",
+      "trace": "eeeeeerrrrrrrwfeeeeeerrrr"
     }
   ]
 }

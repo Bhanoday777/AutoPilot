@@ -403,11 +403,27 @@ A local web app to start runs, follow them live, replay finished ones step by st
 the pull request, and read the evals. The same app also builds as a **read-only demo** from the
 exported JSON, for GitHub Pages. Details: [`web/README.md`](web/README.md).
 
-![A finished run: the step timeline, the verifier's checks and the final diff](docs/screenshots/run-replay-light.png)
+![A finished run: the run matrix, the steps in plain language, and the proof beside them](docs/screenshots/run-replay-light.png)
 
-| Live run (real backend, mid-run) | Dashboard | Eval compare (dark) | Phone (390 px) |
+| A rejected run | Overview | Eval compare (dark) | Phone (390 px) |
 |---|---|---|---|
-| ![Live run](docs/screenshots/live-run.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Eval compare](docs/screenshots/eval-compare-dark.png) | ![Run on a phone](docs/screenshots/run-phone.png) |
+| ![A rejected run](docs/screenshots/run-rejected.png) | ![Overview](docs/screenshots/dashboard.png) | ![Eval compare](docs/screenshots/eval-compare-dark.png) | ![Run on a phone](docs/screenshots/run-phone.png) |
+
+### Design: Green Build
+
+The app looks like a build that goes green. Light and dark themes share one set of tokens
+(`web/src/styles/tokens.css`): fog and paper surfaces, pine ink, a pass green and a fail red that each come
+as a fill and as a text colour, every text pair checked for WCAG AA by `npm run check:contrast`. Type is
+Bricolage Grotesque for headlines, Schibsted Grotesk for the interface and Fragment Mono only for code, diffs
+and case ids. No blue or purple accents, and the lint enforces it.
+
+Two things carry the identity. The **overview grid** is 22 by 16 tests that appear red, sweep to green once
+and stop, beside a proof panel built from the latest verified run's real steps. It is driven by CSS
+animation of 22 column layers (opacity only) and a small timer that reveals the proof rows in step, so it
+costs about 1.5 ms of main-thread time per frame; it pauses while the tab is hidden, shows its finished frame
+under reduced motion, and can be switched off in Settings. The **run matrix** is one column per agent step:
+short and neutral for exploring, full-height red where a test failed, full-height green where it passed, and it
+fills over the live stream or step by step on replay. Details and before/after images: [`web/README.md`](web/README.md).
 
 ```powershell
 autopilot serve --open               # the built app and the API on one URL, opened signed in (Day 9)
@@ -449,10 +465,12 @@ flowchart LR
 
 - **Live runs** follow the SSE stream; on a dropped connection the app reconnects itself with
   `?after=<last event id>` and drops any event it has already seen, and it closes the stream on `end`.
-- **Design:** "Magenta Line". In a glass cockpit the magenta line is the route the autopilot is flying,
-  so the one accent marks only where the agent is now (the current step), focus and the primary action.
-  Verdicts use green / red / amber, always with an icon and a word. Barlow Semi Condensed for the UI,
-  IBM Plex Mono for data. No blue or purple: `npm run lint` fails on any hue in 200°–300°.
+- **Design:** "Green Build" (system in [`DESIGN.md`](DESIGN.md), product context in
+  [`PRODUCT.md`](PRODUCT.md)). Every run is a grid of tests getting to green. The two signatures are the
+  overview **test grid** (red to green once, beside a proof panel from a real verified run) and the **run
+  matrix** (one column per agent step, red where a test failed, green where it passed). Pine ink on a fog
+  page, pass green and fail red with an icon and words, Bricolage Grotesque for headlines, Schibsted Grotesk
+  for the UI, Fragment Mono only for code. No blue or purple: `npm run lint` fails on any hue in 200°–300°.
 - **Safety in the UI:** the token lives only in this browser's local storage and is sent only on POSTs;
   the demo build never reads, stores or sends one, and refuses every write. Everything shown from the
   backend is redacted again in the browser (keys, tokens, absolute paths).

@@ -180,7 +180,7 @@ def run_case(case: BugCase, providers: list[ProviderConfig], max_steps: int, com
              on_event: Callable[[StepEvent], None] | None = None,
              explore_limit: int = DEFAULT_EXPLORE_LIMIT) -> CaseResult:
     """Full pipeline for one case: checkout, baseline suite, agent, verifier with hidden tests."""
-    traj = Trajectory(meta={"issue": f"case {case.case_id}", "case_id": case.case_id, "source": case.repo,
+    traj = Trajectory(meta={"issue": f"case {case.case_id}", "title": case.issue_title, "case_id": case.case_id, "source": case.repo,
                             "ref": case.base_commit, "max_steps": max_steps,
                             "providers": [f"{p.name}:{p.model}" for p in providers]})
     try:

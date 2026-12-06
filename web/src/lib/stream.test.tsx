@@ -133,7 +133,7 @@ describe("live timeline over SSE", () => {
       es.emit("step", makeStep(1, { tool: "search_code", args: { pattern: "median" } }), 2);
       es.emit("step", makeStep(2), 3);
     });
-    expect(toolLines()).toEqual(['Step 1: search_code"median"', "Step 2: read_filecalc/file2.py  1–200"]);
+    expect(toolLines()).toEqual(["Step 1: Searched the code for “median”", "Step 2: Read calc/file2.py (lines 1–200)"]);
     expect(screen.getByTestId("connection")).toHaveTextContent("open");
   });
 

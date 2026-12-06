@@ -13,7 +13,8 @@
       "verdict": "verified",
       "steps": 13,
       "tokens": 40749,
-      "run_id": "20261110-205314"
+      "run_id": "20261110-205314",
+      "trace": "eeeerwfeewppd"
     },
     {
       "eval": "day6",
@@ -21,7 +22,8 @@
       "verdict": "verified",
       "steps": 10,
       "tokens": 31589,
-      "run_id": "20261116-140553"
+      "run_id": "20261116-140553",
+      "trace": "eerfwfewpp"
     }
   ]
 }

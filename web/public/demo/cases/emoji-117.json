@@ -13,7 +13,8 @@
       "verdict": "rejected",
       "steps": 25,
       "tokens": 69351,
-      "run_id": "20261123-151715"
+      "run_id": "20261123-151715",
+      "trace": "eeeeeerrrrrrrpeeeeeerrrrr"
     }
   ]
 }

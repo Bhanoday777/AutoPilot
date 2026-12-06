@@ -47,12 +47,12 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<{ req
     if (p === "watch") return json(route, { enabled: true, running: true, label: "autopilot", interval_seconds: 120, last_poll: "2026-11-30T12:00:00Z",
       repos: [{ repo: "Bhanoday777/AutoPilot-demo", auto_pr: true, error: null }],
       issues: [{ repo: "Bhanoday777/AutoPilot-demo", number: 1, title: "median() is wrong for even-length lists", issue_url: "https://github.com/Bhanoday777/AutoPilot-demo/issues/1",
-        run_id: "20261107-152317", state: "pr_opened", pr_url: "https://github.com/Bhanoday777/AutoPilot-demo/pull/2", detail: null, updated_at: "2026-11-30T12:00:00Z" }] });
+        run_id: "20261130-132708-0781e3", state: "pr_opened", pr_url: "https://github.com/Bhanoday777/AutoPilot-demo/pull/2", detail: null, updated_at: "2026-11-30T12:00:00Z" }] });
     if (p === "usage") return json(route, { window_hours: 24, providers: [{ name: "groq", tokens_24h: 150000, daily_budget: 200000, remaining: 50000 }] });
     if (p === "runs" && method === "GET") return json(route, demo("runs.json"));
-    if (p === "evals/compare") return json(route, demo(`evals/compare-${url.searchParams.get("a")}-${url.searchParams.get("b")}.json`));
+    const file = p === "evals/compare" ? `evals/compare-${url.searchParams.get("a")}-${url.searchParams.get("b")}` : p;
     try {
-      return json(route, demo(`${p}.json`));
+      return json(route, demo(`${file}.json`));
     } catch {
       return json(route, { error: { code: "not_found", message: "Not found." } }, 404);
     }

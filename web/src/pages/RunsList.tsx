@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useRuns } from "../api/queries";
 import { RunsTable } from "../components/RunsTable";
+import { MatrixLegend } from "../components/RunMatrix";
 import { Empty, ErrorState, Skeleton } from "../components/States";
 import { DEMO } from "../config";
 
@@ -56,6 +57,7 @@ export function RunsList() {
         : runs.isError ? <ErrorState error={runs.error} onRetry={() => void runs.refetch()} what="runs" />
           : runs.data.items.length ? (
             <>
+              <MatrixLegend />
               <RunsTable runs={runs.data.items} />
               {total > PAGE ? (
                 <nav className="pager" aria-label="Pages">

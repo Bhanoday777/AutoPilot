@@ -4,60 +4,57 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useCancelRun, useCase, useDiff, useRun, useSteps, useVerification } from "../api/queries";
 import { isTerminal, type Run } from "../api/types";
-import { Checks } from "../components/Checks";
 import { DiffView } from "../components/DiffView";
 import { PrPanel } from "../components/PrPanel";
+import { ProofPanel, VerifierChecklist, type ProofData } from "../components/ProofPanel";
+import { RunMatrix } from "../components/RunMatrix";
+import { runTitle } from "../components/RunsTable";
 import { ErrorState, Skeleton } from "../components/States";
 import { Timeline } from "../components/Timeline";
 import { VerdictBadge } from "../components/VerdictBadge";
 import { DEMO, useSettings } from "../config";
-import { STATUS_LABEL, duration, num, parseIssueUrl, sourceLabel } from "../lib/format";
+import { parseDiff } from "../lib/diff";
+import { dateTime, duration, num, sourceLabel } from "../lib/format";
 import { sanitize } from "../lib/sanitize";
 import { outcome, toolLabel } from "../lib/steps";
+import { failureSummary, keptAttemptSteps, milestones, outcomeSentence, suiteSummary, traceOf } from "../lib/story";
 import type { TimelineStep } from "../lib/stream";
 import { useNow } from "../lib/useNow";
 import { useRunStream } from "../lib/useRunStream";
 
 const SPEEDS = [1, 2, 4] as const;
 
+/** Test files (the agent's repro test is part of the proof, not of the fix). */
+const isTestPath = (path: string): boolean => /(^|\/)tests?\//.test(path) || /(^|\/)test_[^/]*\.py$/.test(path);
+
 function RunTitle({ run }: { run: Run }) {
   const caseQuery = useCase(run.source_type === "case" && !run.title ? run.source : "");
-  if (run.title) return <>{sanitize(run.title)}</>;
-  if (run.source_type === "case") {
-    return <>{caseQuery.data ? sanitize(caseQuery.data.issue_title) : run.source}</>;
-  }
-  if (run.source_type === "issue_url") {
-    const ref = parseIssueUrl(run.source);
-    return <>{ref ? `${ref.repo} issue #${ref.number}` : run.source}</>;
-  }
-  return <>{run.source === "toy" ? "Toy example: the median bug" : run.source}</>;
+  if (!run.title && caseQuery.data) return <>{sanitize(caseQuery.data.issue_title)}</>;
+  return <>{runTitle(run)}</>;
 }
 
 function SourceLine({ run }: { run: Run }) {
   if (run.source_type === "issue_url") {
     return (
-      <a className="mono src" href={run.source} target="_blank" rel="noreferrer">
+      <a href={run.source} target="_blank" rel="noreferrer">
         {sourceLabel(run)}<ExternalLink className="icon icon-inline" aria-hidden="true" />
         <span className="visually-hidden"> (opens GitHub in a new tab)</span>
       </a>
     );
   }
-  if (run.source_type === "case") return <Link className="mono src" to={`/cases/${encodeURIComponent(run.source)}`}>case {run.source}</Link>;
-  return <span className="mono src">examples/toy_repo</span>;
+  if (run.source_type === "case") return <Link to={`/cases/${encodeURIComponent(run.source)}`}>Case {run.source}</Link>;
+  return <span>The toy example</span>;
 }
 
 export function RunPage() {
   const { id = "" } = useParams();
   const runQuery = useRun(id);
 
-  if (runQuery.isPending) {
-    return <div className="page"><Skeleton lines={6} label="Loading the run" /></div>;
-  }
+  if (runQuery.isPending) return <RunSkeleton />;
   if (runQuery.isError) {
     const notFound = runQuery.error instanceof ApiError && runQuery.error.status === 404;
     return (
       <div className="page">
-        <p className="crumb"><Link to="/runs">Runs</Link> / <span className="mono">{id}</span></p>
         {notFound ? (
           <div className="empty">
             <p className="empty-title">{DEMO ? "This run isn't part of the demo" : "No run with this id"}</p>
@@ -68,6 +65,22 @@ export function RunPage() {
     );
   }
   return <RunView key={id} run={runQuery.data} />;
+}
+
+/** The run page's shape while it loads: header, matrix, then the two columns. */
+function RunSkeleton() {
+  return (
+    <div className="page run-page" role="status" aria-live="polite">
+      <span className="visually-hidden">Loading the run…</span>
+      <div className="sk sk-title" />
+      <div className="sk sk-line" style={{ width: "40%" }} />
+      <div className="sk sk-matrix" />
+      <div className="run-cols">
+        <div className="sk-col">{Array.from({ length: 7 }, (_, i) => <div key={i} className="sk sk-row" />)}</div>
+        <div className="sk-col"><div className="sk sk-panel" /><div className="sk sk-panel tall" /></div>
+      </div>
+    </div>
+  );
 }
 
 function RunView({ run }: { run: Run }) {
@@ -107,6 +120,11 @@ function RunView({ run }: { run: Run }) {
   const [follow, setFollow] = useState(true);
 
   const select = useCallback((position: number) => setSelected(position), []);
+  // a stable handler, so the memoized timeline rows don't all re-render when one step is selected
+  const pickStep = useCallback((position: number) => {
+    setFollow(false);
+    select(position);
+  }, [select]);
   const selectedRef = useRef(selected);
 
   // Keep ?step= in step with the selection, so a copied link keeps its place.
@@ -189,40 +207,83 @@ function RunView({ run }: { run: Run }) {
         : status === "running" ? `Working on step ${steps.length + 1}…` : undefined
     : undefined;
 
-  const verificationData = verification.data;
-  const checksPassed = verificationData?.checks.filter((c) => c.status === "pass").length ?? 0;
-  const checksScored = verificationData?.checks.filter((c) => c.status !== "skip").length ?? 0;
+  // ---- the proof ----------------------------------------------------------------------------------
+  const verificationData = verification.data ?? null;
+  const keptAttempt = finished && (run.attempts ?? 1) > 1 ? run.attempt : null;
+  const attemptSteps = useMemo(() => keptAttemptSteps(steps, keptAttempt), [steps, keptAttempt]);
+  const story = useMemo(() => milestones(attemptSteps), [attemptSteps]);
+  // The matrix fills in step by step: with the live stream, and in step with the replay.
+  const trace = visible.length ? traceOf(visible) : (run.trace ?? "");
+  const files = useMemo(() => parseDiff(diff.data?.diff ?? ""), [diff.data]);
+  const shown = { ...run, status, verdict, steps: live ? steps.length : run.steps, elapsed_seconds: elapsed };
+  const sentence = outcomeSentence(shown, steps.length || finished ? story : null, verificationData);
+  const passed = verificationData?.checks.filter((c) => c.status === "pass").length ?? 0;
+  const scored = verificationData?.checks.filter((c) => c.status !== "skip").length ?? 0;
+  const sourceChanged = files.some((f) => !isTestPath(f.path));
+  const proof: ProofData = {
+    beforeDetail: failureSummary(story.failure),
+    afterDetail: story.suitePasses ? suiteSummary(story.suiteResult) : story.testPasses ? "the new test passes" : "",
+    verdict,
+    passedChecks: passed,
+    scoredChecks: scored,
+  };
+
+  const startReplay = () => {
+    setFollow(false);
+    setSelected(1);
+    setPlaying(true);
+    document.getElementById("steps-heading")?.scrollIntoView({ block: "start" });
+  };
 
   return (
     <div className="page run-page">
-      <section className="runhead" aria-labelledby="run-title">
-        <div className="runhead-title">
-          <p className="crumb"><Link to="/runs">Runs</Link> / <span className="mono">{run.id}</span></p>
+      <header className="run-head">
+        <div className="run-head-main">
           <h1 id="run-title"><RunTitle run={run} /></h1>
-          <SourceLine run={run} />
+          <p className="run-meta">
+            <SourceLine run={run} />
+            <span>Run <span className="mono">{run.id}</span></span>
+            {run.provider ? <span>{run.provider}</span> : null}
+            <span>{dateTime(run.queued_at)}</span>
+          </p>
         </div>
-        <div className="runhead-verdict">
+        <div className="run-head-side">
           <VerdictBadge large verdict={verdict} status={status}
-            detail={verificationData ? `${checksPassed} of ${checksScored} checks passed` : running ? `${steps.length} step${steps.length === 1 ? "" : "s"} so far` : undefined} />
-          {!finished && !DEMO ? (
-            <button type="button" className="btn btn-small" disabled={cancelRequested || cancel.isPending || !hasToken}
-              title={hasToken ? undefined : "Add your API token in Settings to cancel runs"} onClick={() => cancel.mutate()}>
-              {cancelRequested ? "Stopping…" : "Cancel run"}
-            </button>
-          ) : null}
+            detail={verificationData && scored ? `${passed} of ${scored} checks` : running ? `${steps.length} step${steps.length === 1 ? "" : "s"} so far` : undefined} />
+          <div className="actions">
+            {!live && steps.length > 1 ? (
+              <button type="button" className="btn btn-small" onClick={startReplay}><Play className="icon" aria-hidden="true" />Replay the run</button>
+            ) : null}
+            {run.pr_url ? (
+              <a className="btn btn-small" href={run.pr_url} target="_blank" rel="noreferrer">
+                View the pull request<ExternalLink className="icon icon-inline" aria-hidden="true" />
+                <span className="visually-hidden"> (opens GitHub in a new tab)</span>
+              </a>
+            ) : null}
+            {!finished && !DEMO ? (
+              <button type="button" className="btn btn-small" disabled={cancelRequested || cancel.isPending || !hasToken}
+                title={hasToken ? undefined : "Add your API token in Settings to cancel runs"} onClick={() => cancel.mutate()}>
+                {cancelRequested ? "Stopping…" : "Cancel run"}
+              </button>
+            ) : null}
+          </div>
         </div>
-        <dl className="readouts">
-          <div><dt>Status</dt><dd>{STATUS_LABEL[status]}</dd></div>
-          <div><dt>Elapsed</dt><dd className="mono">{duration(elapsed)}</dd></div>
-          <div><dt>Steps</dt><dd className="mono">{live ? steps.length : run.steps}<span className="faint">/{run.max_steps}</span></dd></div>
-          <div><dt>LLM calls</dt><dd className="mono">{num(run.llm_calls)}</dd></div>
-          <div><dt>Tokens</dt><dd className="mono">{num(run.prompt_tokens + run.completion_tokens)}</dd></div>
+      </header>
+      {cancel.error ? <p className="form-error" role="alert">{(cancel.error as Error).message}</p> : null}
+
+      <p className="run-lead">{sentence}</p>
+
+      <section className="matrix-band" aria-label="The run at a glance">
+        <RunMatrix trace={trace} budget={run.max_steps} size="xl" live={running} scale selected={playing ? selected : null} />
+        <dl className="facts">
+          <div><dt>steps</dt><dd>{live ? steps.length : run.steps} of {run.max_steps}</dd></div>
+          <div><dt>time</dt><dd>{duration(elapsed)}</dd></div>
+          <div><dt>tokens</dt><dd>{num(run.prompt_tokens + run.completion_tokens)}</dd></div>
+          <div><dt>model calls</dt><dd>{num(run.llm_calls)}</dd></div>
           {(run.attempts ?? 1) > 1 ? (
-            <div><dt>Attempt</dt><dd className="mono">{stream.status?.attempt ?? run.attempt}<span className="faint">/{run.attempts}</span></dd></div>
+            <div><dt>attempt</dt><dd>{stream.status?.attempt ?? run.attempt} of {run.attempts}</dd></div>
           ) : null}
-          <div><dt>Model</dt><dd className="mono">{run.provider ? `${run.provider} ${run.model ?? ""}` : "–"}</dd></div>
         </dl>
-        {cancel.error ? <p className="form-error" role="alert">{(cancel.error as Error).message}</p> : null}
       </section>
 
       {run.error ? (
@@ -232,10 +293,10 @@ function RunView({ run }: { run: Run }) {
         </div>
       ) : null}
 
-      <div className="run-grid">
-        <section className="timeline-section" aria-labelledby="steps-heading">
-          <div className="section-head">
-            <h2 id="steps-heading">Steps</h2>
+      <div className="run-cols">
+        <section className="agent-col" aria-labelledby="steps-heading">
+          <div className="col-head">
+            <h2 id="steps-heading">What the agent did</h2>
             {live && !stream.end ? (
               <label className="check-toggle">
                 <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow the latest step
@@ -265,6 +326,9 @@ function RunView({ run }: { run: Run }) {
               </div>
             ) : null}
           </div>
+          {!live && steps.length > 1 ? (
+            <p className="hint">Press <kbd>j</kbd> and <kbd>k</kbd> to move between steps and <kbd>o</kbd> to open one. A link to a step keeps its place.</p>
+          ) : null}
           {live && stream.connection === "reconnecting" ? (
             <p className="callout tone-warn" role="status">Lost the live connection. Reconnecting…</p>
           ) : null}
@@ -273,37 +337,36 @@ function RunView({ run }: { run: Run }) {
           {live && !steps.length && !waitingLabel && !stream.end ? <Skeleton lines={4} label="Connecting to the run" /> : null}
           {(steps.length || waitingLabel) ? (
             <Timeline steps={visible} startedAt={startedAt} selected={selected} expanded={expanded}
-              onSelect={(p) => {
-                setFollow(false);
-                select(p);
-              }}
+              onSelect={pickStep}
               onToggle={toggle} live={live && !stream.end} waitingLabel={waitingLabel} follow={live && follow}
-              attempts={run.attempts ?? 1} keptAttempt={finished && (run.attempts ?? 1) > 1 ? run.attempt : null} />
+              attempts={run.attempts ?? 1} keptAttempt={keptAttempt} />
           ) : null}
           {!live && fetched.data && !fetched.data.length ? <p className="faint">This run has no recorded steps.</p> : null}
-          {!live && steps.length > 1 ? (
-            <p className="hint">Keys: <kbd>j</kbd> and <kbd>k</kbd> move between steps, <kbd>o</kbd> opens one. Links to a step keep its place.</p>
-          ) : null}
           <div className="visually-hidden" aria-live="polite" aria-atomic="true">{announcement}</div>
         </section>
 
-        <aside className="run-side" aria-label="Result">
-          <section className="panel" aria-labelledby="verification-heading">
-            <h2 id="verification-heading">Verification</h2>
+        <aside className="proof-col" aria-labelledby="proof-heading">
+          <h2 id="proof-heading">The proof</h2>
+          <ProofPanel proof={proof} finished={finished} />
+
+          <section className="card" aria-labelledby="verifier-heading">
+            <h3 id="verifier-heading">Verifier checks</h3>
             {!finished ? <p className="muted">The verifier runs when the agent finishes.</p>
-              : verification.isPending ? <Skeleton lines={5} label="Loading verification" />
+              : verification.isPending ? <Skeleton lines={5} label="Loading the verification" />
                 : verification.isError ? <ErrorState error={verification.error} onRetry={() => void verification.refetch()} what="the verification" />
-                  : verificationData ? <Checks checks={verificationData.checks} />
+                  : verificationData ? <VerifierChecklist checks={verificationData.checks} />
                     : <p className="muted">No verification was saved for this run.</p>}
           </section>
-          <section className="panel" aria-labelledby="diff-heading">
-            <h2 id="diff-heading">Final diff</h2>
-            {!finished ? <p className="muted">The diff appears when the run finishes.</p>
-              : diff.isPending ? <Skeleton lines={6} label="Loading the diff" />
+
+          <section className="diff-card" aria-labelledby="diff-heading">
+            <h3 id="diff-heading">The fix</h3>
+            {!finished ? <p className="diff-empty">The change appears when the run finishes.</p>
+              : diff.isPending ? <Skeleton lines={5} label="Loading the diff" />
                 : diff.isError ? <ErrorState error={diff.error} onRetry={() => void diff.refetch()} what="the diff" />
-                  : diff.data?.diff ? <DiffView diff={diff.data.diff} />
-                    : <p className="muted">The agent didn't change any files.</p>}
+                  : diff.data?.diff && sourceChanged ? <DiffView diff={diff.data.diff} exclude={isTestPath} />
+                    : <p className="diff-empty">The agent did not change any source file.</p>}
           </section>
+
           <PrPanel run={{ ...run, status, verdict }} />
         </aside>
       </div>

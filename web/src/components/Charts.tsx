@@ -7,6 +7,8 @@ export interface ShareRow {
   label: string;
   part: number;
   whole: number;
+  /** Green only where the share is good news (resolved); neutral ink otherwise. */
+  tone?: "ok" | "neutral";
 }
 
 /** "Resolved of scored" per row: a filled bar on a track. */
@@ -23,9 +25,9 @@ export function ShareBars({ rows, caption, partLabel = "resolved" }: { rows: Sha
               <dd>
                 <svg className="bar-svg" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
                   <rect className="bar-track" x="0" y="0" width="100" height="10" />
-                  <rect className="bar-fill-ok" x="0" y="0" width={w} height="10" />
+                  <rect className={r.tone === "neutral" ? "bar-fill-neutral" : "bar-fill-ok"} x="0" y="0" width={w} height="10" />
                 </svg>
-                <span className="bar-value mono">{r.part} of {r.whole} {partLabel}</span>
+                <span className="bar-value">{r.part} of {r.whole} {partLabel}</span>
               </dd>
             </div>
           );
@@ -62,13 +64,13 @@ export function PairedBars({ rows, caption, aLabel, bLabel }: { rows: PairRow[];
                 <svg className="bar-svg bar-thin" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
                   <rect className="bar-a" x="0" y="0" width={(r.a / max) * 100} height="6" />
                 </svg>
-                <span className="bar-value mono"><span className="visually-hidden">{aLabel}: </span>{r.a}</span>
+                <span className="bar-value"><span className="visually-hidden">{aLabel}: </span>{r.a}</span>
               </span>
               <span className="pair-line">
                 <svg className="bar-svg bar-thin" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
                   <rect className="bar-b" x="0" y="0" width={(r.b / max) * 100} height="6" />
                 </svg>
-                <span className="bar-value mono"><span className="visually-hidden">{bLabel}: </span>{r.b}</span>
+                <span className="bar-value"><span className="visually-hidden">{bLabel}: </span>{r.b}</span>
               </span>
             </dd>
           </div>

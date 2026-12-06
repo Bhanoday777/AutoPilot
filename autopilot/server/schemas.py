@@ -75,6 +75,7 @@ class RunOut(BaseModel):
     waiting: str | None = None
     attempts: int = 1
     attempt: int = 1
+    trace: str = ""  # one character per step, see autopilot/server/trace.py
 
     @classmethod
     def of(cls, run: Run) -> "RunOut":

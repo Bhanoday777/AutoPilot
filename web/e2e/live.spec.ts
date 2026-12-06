@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { demo, mockApi, sse } from "./mock-api";
 
-const ISSUE_RUN = "20261107-152317";
+const ISSUE_RUN = "20261130-132708-0781e3";
 type Step = { number: number };
 const steps = demo(`runs/${ISSUE_RUN}/steps.json`) as Step[];
 const finishedRun = demo(`runs/${ISSUE_RUN}.json`) as Record<string, unknown>;
@@ -9,13 +9,14 @@ const finishedRun = demo(`runs/${ISSUE_RUN}.json`) as Record<string, unknown>;
 test("dashboard shows system status, recent runs and the latest eval", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bug report in. Proven fix out." })).toBeVisible();
   await expect(page.getByText("Docker is running")).toBeVisible();
   await expect(page.getByText("50,000 of 200,000 left")).toBeVisible();
   await expect(page.getByText("PR opened")).toBeVisible();
   await expect(page.getByRole("link", { name: "Bhanoday777/AutoPilot-demo/pull/2 (opens GitHub)" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "20261123-155611" })).toBeVisible();
-  await expect(page.getByText("original cases resolved")).toContainText("3 of 9");
+  await expect(page.getByRole("link", { name: "ichunked(..., 0) raises islice's ValueError on a nonempty iterable" })).toBeVisible();
+  await expect(page.locator(".run-row svg.matrix").first()).toBeVisible();
+  await expect(page.getByLabel("3 of 12 cases resolved")).toBeVisible();
 });
 
 test("a live run streams steps, survives a dropped connection without duplicates, and ends", async ({ page }) => {
@@ -59,8 +60,9 @@ test("a live run streams steps, survives a dropped connection without duplicates
   await expect(timeline).toHaveCount(4, { timeout: 15_000 });
   expect(eventCalls[0]).toBe("");
   expect(eventCalls[1]).toBe("?after=3");
-  await expect(page.locator(".runhead .badge-label")).toHaveText("Verified");
-  await expect(page.getByText("9 of 9 checks passed")).toBeVisible();
+  await expect(page.locator(".run-head .badge-label")).toHaveText("Verified");
+  await expect(page.getByRole("heading", { name: "Verifier checks" })).toBeVisible();
+  await expect(page.getByText("passed all 9 checks").first()).toBeVisible();
   await expect(page.locator('[aria-live="polite"]').last()).toContainText("Step 4");
   // after `end`, the page stays closed: no third connection
   await page.waitForTimeout(2500);
@@ -126,6 +128,10 @@ test("pull request: preview, then confirm before opening", async ({ page }) => {
   const calls: unknown[] = [];
   await mockApi(page, {
     override: async (route, url, method) => {
+      if (url.pathname === `/api/runs/${ISSUE_RUN}` && method === "GET") {
+        await route.fulfill({ json: { ...finishedRun, pr_url: null } }); // a verified run whose PR is not open yet
+        return true;
+      }
       if (url.pathname === `/api/runs/${ISSUE_RUN}/pr` && method === "POST") {
         const body = route.request().postDataJSON() as { open?: boolean };
         calls.push(body);
@@ -226,5 +232,23 @@ test("a run with two attempts shows where each starts and which fix was kept", a
   await expect(dividers).toHaveCount(2);
   await expect(dividers.nth(0)).toHaveText("Attempt 1 of 2");
   await expect(dividers.nth(1)).toContainText("This is the fix that was kept.");
-  await expect(page.locator(".readouts")).toContainText("2/2");
+  await expect(page.locator(".facts")).toContainText("2 of 2");
+});
+
+test("the rail shows a status only while a run is in progress", async ({ page }) => {
+  let running = 1;
+  await mockApi(page, {
+    override: async (route, url) => {
+      if (url.pathname !== "/api/health") return false;
+      await route.fulfill({ json: { ...(demo("health.json") as object), status: "ok", docker: { ok: true, detail: "29" },
+        worker: { running: true }, queue: { queued: 0, running } } });
+      return true;
+    },
+  });
+  await page.goto("/runs");
+  await expect(page.locator(".rail-dots")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "A run is in progress" })).toBeAttached();
+  running = 0;
+  await page.goto("/runs");
+  await expect(page.locator(".rail-dots")).toHaveCount(0);
 });

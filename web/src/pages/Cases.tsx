@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useCase, useCases } from "../api/queries";
 import type { CaseResult } from "../api/types";
 import { RunLink } from "../components/RunLink";
+import { RunMatrix } from "../components/RunMatrix";
 import { Empty, ErrorState, Skeleton } from "../components/States";
 import { VerdictBadge } from "../components/VerdictBadge";
 import { Markdown } from "../components/Markdown";
@@ -100,7 +102,7 @@ export function CaseDetail() {
                     <td data-label="Category">{humanize(r.category)}</td>
                     <td data-label="Steps" className="num-col mono">{r.steps ?? "–"}</td>
                     <td data-label="Tokens" className="num-col mono">{num(r.tokens)}</td>
-                    <td data-label="Run"><RunLink id={r.run_id} /></td>
+                    <td data-label="Run"><span className="run-cell">{r.trace ? <RunMatrix trace={r.trace} budget={25} size="s" /> : null}<RunLink id={r.run_id} /></span></td>
                   </tr>
                 ))}
               </tbody>
@@ -109,9 +111,22 @@ export function CaseDetail() {
         </section>
         <section aria-labelledby="issue-heading">
           <h2 id="issue-heading">The issue, as the agent sees it</h2>
-          <div className="issue-body"><Markdown source={c.issue_body} /></div>
+          <IssueBody source={c.issue_body} />
         </section>
       </div>
+    </div>
+  );
+}
+
+/** The issue text, shortened until the reader asks for all of it. */
+function IssueBody({ source }: { source: string }) {
+  const [open, setOpen] = useState(source.length < 1400);
+  return (
+    <div className={`issue-body${open ? " is-open" : ""}`}>
+      <Markdown source={source} />
+      {open ? null : (
+        <button type="button" className="btn btn-small issue-more" onClick={() => setOpen(true)}>Show the whole issue</button>
+      )}
     </div>
   );
 }

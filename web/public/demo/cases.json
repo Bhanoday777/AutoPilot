@@ -14,7 +14,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 90620,
-        "run_id": "20261109-214641"
+        "run_id": "20261109-214641",
+        "trace": "eeeeeeeewpwfeeeeeeeeeeefe"
       },
       {
         "eval": "day6",
@@ -22,7 +23,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 82367,
-        "run_id": "20261116-132428"
+        "run_id": "20261116-132428",
+        "trace": "eeeeeerrwpwfeeeeeerrrrfee"
       }
     ]
   },
@@ -41,7 +43,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 110469,
-        "run_id": "20261109-220508"
+        "run_id": "20261109-220508",
+        "trace": "eeerwfewpfeeeefeeeefeeeef"
       },
       {
         "eval": "day6",
@@ -49,7 +52,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 115324,
-        "run_id": "20261116-134301"
+        "run_id": "20261116-134301",
+        "trace": "eerwfeewfeeeeefeeeeefeeee"
       }
     ]
   },
@@ -68,7 +72,8 @@
         "verdict": "verified",
         "steps": 13,
         "tokens": 40749,
-        "run_id": "20261110-205314"
+        "run_id": "20261110-205314",
+        "trace": "eeeerwfeewppd"
       },
       {
         "eval": "day6",
@@ -76,7 +81,8 @@
         "verdict": "verified",
         "steps": 10,
         "tokens": 31589,
-        "run_id": "20261116-140553"
+        "run_id": "20261116-140553",
+        "trace": "eerfwfewpp"
       }
     ]
   },
@@ -95,7 +101,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 69351,
-        "run_id": "20261123-151715"
+        "run_id": "20261123-151715",
+        "trace": "eeeeeerrrrrrrpeeeeeerrrrr"
       }
     ]
   },
@@ -114,7 +121,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 71345,
-        "run_id": "20261123-153316"
+        "run_id": "20261123-153316",
+        "trace": "eeeerwfeeeerereerrrrrrrrr"
       }
     ]
   },
@@ -133,7 +141,17 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 74233,
-        "run_id": "20261110-210244"
+        "run_id": "20261110-210244",
+        "trace": "eeeeeeereeeeeeeeeeeeeeeew"
+      },
+      {
+        "eval": "day11-smoke",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 18,
+        "tokens": 45887,
+        "run_id": "20261130-121228",
+        "trace": "eeeeeerrrrrwfewppd"
       },
       {
         "eval": "day6",
@@ -141,7 +159,8 @@
         "verdict": "verified",
         "steps": 15,
         "tokens": 37081,
-        "run_id": "20261123-154834"
+        "run_id": "20261123-154834",
+        "trace": "eeeeeerrwfewppd"
       }
     ]
   },
@@ -160,7 +179,8 @@
         "verdict": "verified",
         "steps": 16,
         "tokens": 48298,
-        "run_id": "20261110-212128"
+        "run_id": "20261110-212128",
+        "trace": "eeeeewfeeeeewppd"
       },
       {
         "eval": "day6",
@@ -168,7 +188,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 77853,
-        "run_id": "20261123-155611"
+        "run_id": "20261123-155611",
+        "trace": "eeeeererrrwfeeeerefeeeeee"
       }
     ]
   },
@@ -187,7 +208,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 99736,
-        "run_id": "20261110-213335"
+        "run_id": "20261110-213335",
+        "trace": "eeeeeeeeeeewfeeeeefeeewee"
       },
       {
         "eval": "day6",
@@ -195,7 +217,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 102756,
-        "run_id": "20261124-134117"
+        "run_id": "20261124-134117",
+        "trace": "eeeeerewfeeeeeefeeeeeerrr"
       }
     ]
   },
@@ -214,7 +237,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 97366,
-        "run_id": "20261114-112258"
+        "run_id": "20261114-112258",
+        "trace": "eeeeeeeeeerrewfeeeeeeeeee"
       },
       {
         "eval": "day6",
@@ -222,7 +246,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 75185,
-        "run_id": "20261124-140339"
+        "run_id": "20261124-140339",
+        "trace": "eeeeeerrrpwfeeereeerrrrrr"
       }
     ]
   },
@@ -241,7 +266,17 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 80010,
-        "run_id": "20261114-114126"
+        "run_id": "20261114-114126",
+        "trace": "eeeereeeeeeeeeeeeeeeepeee"
+      },
+      {
+        "eval": "day11-smoke",
+        "category": "resolved",
+        "verdict": "verified",
+        "steps": 24,
+        "tokens": 134132,
+        "run_id": "20261130-132405",
+        "trace": "eeeeeeerrrwfeeeewererppd"
       },
       {
         "eval": "day6",
@@ -249,7 +284,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 69314,
-        "run_id": "20261126-131304"
+        "run_id": "20261126-131304",
+        "trace": "eeeeeerrrrrrrwfeeeeeerrrr"
       }
     ]
   },
@@ -268,7 +304,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 88183,
-        "run_id": "20261126-132929"
+        "run_id": "20261126-132929",
+        "trace": "eeeeepeewfeeeeerefeeeeefe"
       }
     ]
   },
@@ -287,7 +324,8 @@
         "verdict": "rejected",
         "steps": 25,
         "tokens": 109477,
-        "run_id": "20261114-115856"
+        "run_id": "20261114-115856",
+        "trace": "eereewfeewfrereeeerereeee"
       },
       {
         "eval": "day6",
@@ -295,7 +333,8 @@
         "verdict": "verified",
         "steps": 25,
         "tokens": 90128,
-        "run_id": "20261127-181316"
+        "run_id": "20261127-181316",
+        "trace": "eeeeeerrrrrrrrrwfeewfeeew"
       }
     ]
   }

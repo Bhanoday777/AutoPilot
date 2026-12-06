@@ -1,16 +1,10 @@
-import { Check, Flag, Minus, X } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Fragment, memo, useEffect, useRef } from "react";
 import { duration, secondsBetween } from "../lib/format";
 import { sanitize } from "../lib/sanitize";
-import { argSummary, outcome, stepText, toolLabel, type OutcomeKind } from "../lib/steps";
+import { argSummary, describeStep, stepText, toolLabel } from "../lib/steps";
+import { stepKind } from "../lib/story";
 import type { TimelineStep } from "../lib/stream";
-
-const OUTCOME_ICON: Record<OutcomeKind, typeof Check> = {
-  pass: Check, fail: X, error: X, info: Minus, finish: Flag, none: Minus,
-};
-const OUTCOME_WORD: Record<OutcomeKind, string> = {
-  pass: "Passed", fail: "Failed", error: "Refused", info: "Result", finish: "Finished", none: "Result",
-};
 
 interface RowProps {
   step: TimelineStep;
@@ -23,11 +17,12 @@ interface RowProps {
   onToggle: (key: string) => void;
 }
 
-function EditDetails({ step }: { step: TimelineStep }) {
+/** What the call changed, shown when a step is opened: an edit as a mini diff, a command or a new file as text. */
+function CallDetails({ step }: { step: TimelineStep }) {
   const a = step.args as Record<string, unknown>;
   if (step.tool === "edit_file" && typeof a.old_str === "string" && typeof a.new_str === "string") {
     return (
-      <div className="mini-diff mono" aria-label="Edit">
+      <div className="mini-diff" aria-label="Edit">
         {a.old_str.split("\n").map((l, i) => <div key={`o${i}`} className="d-del"><span aria-hidden="true">-</span>{sanitize(l)}</div>)}
         {a.new_str.split("\n").map((l, i) => <div key={`n${i}`} className="d-add"><span aria-hidden="true">+</span>{sanitize(l)}</div>)}
       </div>
@@ -43,18 +38,16 @@ function EditDetails({ step }: { step: TimelineStep }) {
 }
 
 const StepRow = memo(function StepRow({ step, position, startedAt, selected, expanded, latest, onSelect, onToggle }: RowProps) {
-  const o = outcome(step);
-  const Icon = OUTCOME_ICON[o.kind];
-  const text = stepText(step);
+  const sentence = describeStep(step);
+  const kind = stepKind(step);
+  const reason = stepText(step);
   const offset = startedAt ? duration(secondsBetween(startedAt, step.timestamp)) : "";
   const bodyId = `step-body-${step.key}`;
-  const tone = o.kind === "pass" ? "ok" : o.kind === "fail" || o.kind === "error" ? "bad" : "neutral";
 
   return (
-    <li className={`step${selected ? " is-selected" : ""}${latest ? " is-latest" : ""}`} data-position={position}
+    <li className={`step${selected ? " is-selected" : ""}${latest ? " is-latest" : ""}`} data-position={position} data-kind={kind}
       aria-current={selected ? "step" : undefined}>
-      <span className="step-node mono" aria-hidden="true">{position}</span>
-      <span className="step-time mono">{offset}</span>
+      <span className={`step-cell kind-${kind}`} aria-hidden="true" />
       <div className="step-entry">
         <button type="button" className="step-call" aria-expanded={expanded} aria-controls={bodyId}
           onClick={() => {
@@ -62,19 +55,22 @@ const StepRow = memo(function StepRow({ step, position, startedAt, selected, exp
             onToggle(step.key);
           }}>
           <span className="visually-hidden">Step {position}: </span>
-          <span className="step-tool">{toolLabel(step)}</span>
-          <span className="step-args mono">{sanitize(argSummary(step))}</span>
+          <span className="step-text">{sentence.text}</span>
+          {sentence.chip ? <span className={`step-chip is-${sentence.tone}`}>{sentence.chip}</span> : null}
+          <ChevronRight className="icon step-chevron" aria-hidden="true" />
         </button>
-        <p className={`step-out tone-${tone}`}>
-          <Icon className="icon" aria-hidden="true" strokeWidth={2.25} />
-          <span className="visually-hidden">{OUTCOME_WORD[o.kind]}: </span>
-          <span>{o.text}</span>
-        </p>
+        {sentence.detail && sentence.chip !== "Done" ? <p className={`step-detail is-${sentence.tone}`}>{sentence.detail}</p> : null}
         {expanded ? (
           <div className="step-body" id={bodyId}>
-            {text ? <p className="step-text">{text}</p> : null}
-            <EditDetails step={step} />
-            {step.result ? <pre className="result" tabIndex={0} aria-label={`Output of step ${position}`}>{sanitize(step.result)}</pre> : null}
+            <p className="step-raw mono">{toolLabel(step)} {sanitize(argSummary(step))}{offset ? <span className="faint">, at {offset}</span> : null}</p>
+            {reason ? <p className="step-reason">{reason}</p> : null}
+            <CallDetails step={step} />
+            {step.result ? (
+              <details className="raw-output" open={sentence.tone === "fail"}>
+                <summary><ChevronRight className="icon summary-icon" aria-hidden="true" />Tool output</summary>
+                <pre className="result" tabIndex={0}>{sanitize(step.result)}</pre>
+              </details>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -89,7 +85,7 @@ export interface TimelineProps {
   expanded: ReadonlySet<string>;
   onSelect: (position: number) => void;
   onToggle: (key: string) => void;
-  /** Live runs: the newest step carries the magenta marker and a waiting row follows it. */
+  /** Live runs: the newest step is marked and a waiting row follows it. */
   live?: boolean;
   waitingLabel?: string;
   /** Keep the newest step in view as steps arrive. */
@@ -138,9 +134,8 @@ export function Timeline({ steps, startedAt, selected, expanded, onSelect, onTog
       })}
       {waitingLabel ? (
         <li className="step step-waiting" aria-hidden="true">
-          <span className="step-node" />
-          <span className="step-time" />
-          <div className="step-entry"><p className="step-out">{waitingLabel}</p></div>
+          <span className="step-cell kind-next" />
+          <div className="step-entry"><p className="step-detail">{waitingLabel}</p></div>
         </li>
       ) : null}
     </ol>

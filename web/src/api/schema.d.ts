@@ -615,6 +615,11 @@ export interface components {
              * @default 1
              */
             attempt: number;
+            /**
+             * Trace
+             * @default
+             */
+            trace: string;
         };
         /** StepOut */
         StepOut: {

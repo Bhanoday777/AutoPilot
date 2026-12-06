@@ -72,3 +72,71 @@ export function stepText(step: Step): string {
   if (step.tool === "finish") return sanitize(str((step.args as Record<string, unknown>).summary));
   return sanitize(step.text);
 }
+
+export interface StepSentence {
+  /** What the agent did, in plain words. */
+  text: string;
+  /** A short verdict for the row: Passes, Fails, Refused, Done, or nothing for a plain read. */
+  chip: "Passes" | "Fails" | "Refused" | "Done" | "";
+  tone: "pass" | "fail" | "neutral";
+  /** One more line when it matters: why a call was refused, or what a failing test said. */
+  detail: string;
+}
+
+const REPRO_TEST = "test_autopilot_repro";
+
+/** A step in plain language ("Ran the new test"); the raw tool call is shown only when the step is expanded. */
+export function describeStep(step: Step): StepSentence {
+  const a = step.args as Record<string, unknown>;
+  const path = str(a.path);
+  const target = str(a.target);
+  const o = outcome(step);
+  let text: string;
+  switch (step.tool) {
+    case "search_code":
+      text = `Searched the code for “${str(a.pattern)}”`;
+      break;
+    case "read_file": {
+      const start = a.start_line ?? a.line_start;
+      const end = a.end_line ?? a.line_end;
+      text = `Read ${path}${start !== undefined ? ` (lines ${str(start)}–${str(end)})` : ""}`;
+      break;
+    }
+    case "list_files":
+      text = "Looked at the project files";
+      break;
+    case "create_file":
+      text = path.includes(REPRO_TEST) ? "Wrote the new test" : `Created ${path}`;
+      break;
+    case "edit_file":
+      text = path.includes(REPRO_TEST) ? "Edited the new test" : `Edited ${path}`;
+      break;
+    case "run_tests":
+      text = target.includes(REPRO_TEST) ? "Ran the new test" : target ? `Ran the tests in ${target}` : "Ran the full test suite";
+      break;
+    case "run_command":
+      text = `Ran “${str(a.command)}”`;
+      break;
+    case "git_diff":
+      text = "Looked at the changes so far";
+      break;
+    case "finish":
+      text = "Finished and wrote the summary";
+      break;
+    default:
+      text = o.kind === "finish" ? "Finished: the full suite passed" : "Replied without using a tool";
+  }
+  text = sanitize(text);
+  switch (o.kind) {
+    case "pass":
+      return { text, chip: "Passes", tone: "pass", detail: "" };
+    case "fail":
+      return { text, chip: "Fails", tone: "fail", detail: o.text };
+    case "error":
+      return { text, chip: "Refused", tone: "fail", detail: o.text };
+    case "finish":
+      return { text, chip: "Done", tone: "pass", detail: "" };
+    default:
+      return { text, chip: "", tone: "neutral", detail: "" };
+  }
+}

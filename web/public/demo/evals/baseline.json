@@ -25,7 +25,8 @@
       "tokens": 90620,
       "seconds": 1021.0,
       "run_id": "20261109-214641",
-      "note": null
+      "note": null,
+      "trace": "eeeeeeeewpwfeeeeeeeeeeefe"
     },
     {
       "case_id": "cachetools-405",
@@ -36,7 +37,8 @@
       "tokens": 110469,
       "seconds": 1207.4,
       "run_id": "20261109-220508",
-      "note": null
+      "note": null,
+      "trace": "eeerwfewpfeeeefeeeefeeeef"
     },
     {
       "case_id": "cachetools-423",
@@ -47,7 +49,8 @@
       "tokens": 40749,
       "seconds": 485.1,
       "run_id": "20261110-205314",
-      "note": null
+      "note": null,
+      "trace": "eeeerwfeewppd"
     },
     {
       "case_id": "inflect-242",
@@ -58,7 +61,8 @@
       "tokens": 74233,
       "seconds": 1035.1,
       "run_id": "20261110-210244",
-      "note": "category corrected from 'step limit' to 'no source change': the only 'source' change was a LICENSE file that inflect's build tooling wrote during install, not the agent (harness bug, fixed in Sandbox.install). The agent made no source edit; verdict unchanged (rejected)."
+      "note": "category corrected from 'step limit' to 'no source change': the only 'source' change was a LICENSE file that inflect's build tooling wrote during install, not the agent (harness bug, fixed in Sandbox.install). The agent made no source edit; verdict unchanged (rejected).",
+      "trace": "eeeeeeereeeeeeeeeeeeeeeew"
     },
     {
       "case_id": "more-itertools-1304",
@@ -69,7 +73,8 @@
       "tokens": 48298,
       "seconds": 483.8,
       "run_id": "20261110-212128",
-      "note": null
+      "note": null,
+      "trace": "eeeeewfeeeeewppd"
     },
     {
       "case_id": "parse-220",
@@ -80,7 +85,8 @@
       "tokens": 99736,
       "seconds": 1294.9,
       "run_id": "20261110-213335",
-      "note": "Groq's daily quota ran out mid-case: 21 steps on groq gpt-oss-120b, 4 on openrouter nemotron-3-ultra:free."
+      "note": "Groq's daily quota ran out mid-case: 21 steps on groq gpt-oss-120b, 4 on openrouter nemotron-3-ultra:free.",
+      "trace": "eeeeeeeeeeewfeeeeefeeewee"
     },
     {
       "case_id": "semver-484",
@@ -91,7 +97,8 @@
       "tokens": 97366,
       "seconds": 1025.8,
       "run_id": "20261114-112258",
-      "note": null
+      "note": null,
+      "trace": "eeeeeeeeeerrewfeeeeeeeeee"
     },
     {
       "case_id": "tabulate-267",
@@ -102,7 +109,8 @@
       "tokens": 80010,
       "seconds": 964.1,
       "run_id": "20261114-114126",
-      "note": null
+      "note": null,
+      "trace": "eeeereeeeeeeeeeeeeeeepeee"
     },
     {
       "case_id": "validators-373",
@@ -113,7 +121,8 @@
       "tokens": 109477,
       "seconds": 1168.6,
       "run_id": "20261114-115856",
-      "note": "Groq's daily quota ran out mid-case: 14 steps on groq gpt-oss-120b, 11 on openrouter nemotron-3-ultra:free."
+      "note": "Groq's daily quota ran out mid-case: 14 steps on groq gpt-oss-120b, 11 on openrouter nemotron-3-ultra:free.",
+      "trace": "eereewfeewfrereeeerereeee"
     }
   ],
   "by_difficulty": {

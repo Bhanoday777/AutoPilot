@@ -65,8 +65,8 @@ function FileDiff({ file }: { file: DiffFile }) {
   );
 }
 
-export function DiffView({ diff }: { diff: string }) {
-  const files = useMemo(() => parseDiff(diff), [diff]);
+export function DiffView({ diff, exclude }: { diff: string; exclude?: (path: string) => boolean }) {
+  const files = useMemo(() => parseDiff(diff).filter((f) => !exclude?.(f.path)), [diff, exclude]);
   if (!files.length) return <p className="faint">No changes.</p>;
   return (
     <div className="diff-view">

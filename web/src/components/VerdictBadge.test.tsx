@@ -29,6 +29,6 @@ describe("VerdictBadge", () => {
 
   it("shows the detail line in the large variant", () => {
     render(<VerdictBadge large verdict="verified" detail="9 of 9 checks passed" />);
-    expect(screen.getByText("9 of 9 checks passed")).toBeInTheDocument();
+    expect(screen.getByText(", 9 of 9 checks passed")).toBeInTheDocument();
   });
 });

@@ -168,6 +168,7 @@ def cmd_fix(args: argparse.Namespace) -> int:
 
     traj = Trajectory(meta={
         "issue": issue_label,
+        "title": issue.title if issue else (case.issue_title if case else issue_text.strip().splitlines()[0].lstrip("# ").strip()),
         "case_id": case.case_id if case else None,
         "source": case.repo if case else (issue.clone_url if issue else (args.local or args.repo)),
         "ref": case.base_commit if case else (issue.default_branch if issue else args.ref),

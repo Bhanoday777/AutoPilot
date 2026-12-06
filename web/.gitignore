@@ -4,3 +4,4 @@ dist-demo/
 test-results/
 playwright-report/
 design/directions/out/*.html
+design/redesign/out/*.html

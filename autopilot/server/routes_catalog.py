@@ -13,6 +13,7 @@ from sqlmodel import select
 from autopilot.cases import CaseError, load_case
 from autopilot.compare import compare_data
 from autopilot.eval import load_results
+from autopilot.server.trace import traces
 from autopilot.server.db import Eval, EvalCase, session
 from autopilot.server.errors import APIError
 from autopilot.server.redact import redact_obj
@@ -23,13 +24,20 @@ _ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 _ERRORS: dict[int | str, dict[str, Any]] = {404: {"model": ErrorBody}, 422: {"model": ErrorBody}}
 
 
+def _traces(request: Request, run_ids: list[str | None]) -> dict[str, str]:
+    """Step traces for the runs that eval and case rows point to (for the step ribbon)."""
+    return traces(request.app.state.engine, [r for r in run_ids if r])
+
+
 def _results_by_case(request: Request) -> dict[str, list[dict[str, Any]]]:
     with session(request.app.state.engine) as s:
         rows = s.exec(select(EvalCase)).all()
+    found = _traces(request, [r.run_id for r in rows])
     out: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
         out.setdefault(r.case_id, []).append({"eval": r.eval_name, "category": r.category, "verdict": r.verdict,
-                                              "steps": r.steps, "tokens": r.tokens, "run_id": r.run_id})
+                                              "steps": r.steps, "tokens": r.tokens, "run_id": r.run_id,
+                                              "trace": found.get(r.run_id or "", "")})
     return out
 
 
@@ -85,7 +93,18 @@ def _eval_dir(request: Request, name: str) -> Path:
 @router.get("/evals/compare", response_model=CompareOut, responses=_ERRORS)
 def compare_evals(request: Request, a: str = Query(..., max_length=64), b: str = Query(..., max_length=64)) -> Any:
     """Original cases (in both evals) before vs after; cases only in `b` are reported as held-out."""
-    return redact_obj(compare_data(load_results(_eval_dir(request, a)), load_results(_eval_dir(request, b))))
+    data = compare_data(load_results(_eval_dir(request, a)), load_results(_eval_dir(request, b)))
+    with session(request.app.state.engine) as s:
+        rows = s.exec(select(EvalCase).where(EvalCase.eval_name.in_([a, b]))).all()  # type: ignore[attr-defined]
+    run_of = {(r.eval_name, r.case_id): r.run_id for r in rows}
+    found = _traces(request, list(run_of.values()))
+    for row in data["cases"]:  # type: ignore[union-attr]
+        for side, name in (("a", a), ("b", b)):
+            if row.get(side):
+                row[side]["trace"] = found.get(run_of.get((name, row["case_id"])) or "", "")
+    for row in data["held_out_cases"]:  # type: ignore[union-attr]
+        row["trace"] = found.get(run_of.get((b, row["case_id"])) or "", "")
+    return redact_obj(data)
 
 
 @router.get("/evals/{name}", response_model=EvalOut, responses=_ERRORS)
@@ -96,8 +115,10 @@ def get_eval(name: str, request: Request) -> Any:
         rows = s.exec(select(EvalCase).where(EvalCase.eval_name == name).order_by(EvalCase.case_id)).all()
     if ev is None:
         raise APIError(404, "not_found", f"Eval not found: {name} (run import-history)")
+    found = _traces(request, [r.run_id for r in rows])
     cases = [{"case_id": r.case_id, "difficulty": r.difficulty, "category": r.category, "verdict": r.verdict,
-              "steps": r.steps, "tokens": r.tokens, "seconds": r.seconds, "run_id": r.run_id, "note": r.note}
+              "steps": r.steps, "tokens": r.tokens, "seconds": r.seconds, "run_id": r.run_id, "note": r.note,
+              "trace": found.get(r.run_id or "", "")}
              for r in rows]
     by_diff: dict[str, dict[str, int]] = {}
     categories: dict[str, int] = {}

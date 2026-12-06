@@ -10,13 +10,13 @@ test("the demo works read-only from the exported files", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
 
   await page.goto("./");
-  await expect(page.getByText("Read-only demo")).toBeVisible();
-  await expect(page.getByText("original cases resolved")).toBeVisible();
+  await expect(page.getByText("A read-only demo")).toBeVisible();
+  await expect(page.getByLabel("3 of 12 cases resolved")).toBeVisible();
 
-  await page.getByRole("link", { name: "20261107-152317" }).click();
-  await expect(page).toHaveURL(/#\/runs\/20261107-152317/);
-  await expect(page.locator("ol.timeline > li.step")).toHaveCount(12);
-  await expect(page.getByText("Pull requests are built and opened from the local app")).toBeVisible();
+  await page.getByRole("link", { name: "median() returns wrong value for even-length lists" }).click();
+  await expect(page).toHaveURL(/#\/runs\/20261130-132708-0781e3/);
+  await expect(page.locator("ol.timeline > li.step")).toHaveCount(11);
+  await expect(page.getByRole("link", { name: /View the pull request/ })).toHaveAttribute("href", "https://github.com/Bhanoday777/AutoPilot-demo/pull/2");
 
   await page.goto("./#/runs/new");
   await expect(page.getByText("The demo is read-only")).toBeVisible();

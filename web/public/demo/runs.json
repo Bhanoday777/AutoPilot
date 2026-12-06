@@ -20,7 +20,12 @@
       "error": null,
       "run_dir": "runs/20261116-140553",
       "pr_url": null,
-      "cancel_requested": false
+      "cancel_requested": false,
+      "title": "RRCache.popitem() on an empty cache raises the choice function's exception instead of KeyError",
+      "waiting": null,
+      "attempts": 1,
+      "attempt": 1,
+      "trace": "eerfwfewpp"
     },
     {
       "id": "20261123-154834",
@@ -42,7 +47,12 @@
       "error": null,
       "run_dir": "runs/20261123-154834",
       "pr_url": null,
-      "cancel_requested": false
+      "cancel_requested": false,
+      "title": "number_to_words leaks IndexError instead of NumOutOfRangeError for huge inputs",
+      "waiting": null,
+      "attempts": 1,
+      "attempt": 1,
+      "trace": "eeeeeerrwfewppd"
     },
     {
       "id": "20261127-181316",
@@ -64,29 +74,39 @@
       "error": null,
       "run_dir": "runs/20261127-181316",
       "pr_url": null,
-      "cancel_requested": false
+      "cancel_requested": false,
+      "title": "validators.ip_address private kwarg does not work as intended",
+      "waiting": null,
+      "attempts": 1,
+      "attempt": 1,
+      "trace": "eeeeeerrrrrrrrrwfeewfeeew"
     },
     {
-      "id": "20261107-152317",
+      "id": "20261130-132708-0781e3",
       "source_type": "issue_url",
       "source": "https://github.com/Bhanoday777/AutoPilot-demo/issues/1",
       "status": "succeeded",
       "verdict": "verified",
       "provider": "groq",
-      "model": "openai/gpt-oss-120b",
+      "model": null,
       "max_steps": 25,
-      "steps": 12,
-      "llm_calls": 12,
-      "prompt_tokens": 18802,
-      "completion_tokens": 1261,
-      "queued_at": "2026-11-07T09:53:21Z",
-      "started_at": "2026-11-07T09:53:21Z",
-      "finished_at": "2026-11-07T09:56:23Z",
-      "elapsed_seconds": 182.0,
+      "steps": 11,
+      "llm_calls": 11,
+      "prompt_tokens": 20188,
+      "completion_tokens": 1596,
+      "queued_at": "2026-11-30T07:57:08.433852Z",
+      "started_at": "2026-11-30T07:57:08.754224Z",
+      "finished_at": "2026-11-30T08:00:24.708293Z",
+      "elapsed_seconds": 196.0,
       "error": null,
-      "run_dir": "runs/20261107-152317",
-      "pr_url": null,
-      "cancel_requested": false
+      "run_dir": "runs/20261130-132711",
+      "pr_url": "https://github.com/Bhanoday777/AutoPilot-demo/pull/2",
+      "cancel_requested": false,
+      "title": "median() returns wrong value for even-length lists",
+      "waiting": null,
+      "attempts": 1,
+      "attempt": 1,
+      "trace": "eeerwfewppd"
     },
     {
       "id": "20261123-155611",
@@ -108,7 +128,12 @@
       "error": null,
       "run_dir": "runs/20261123-155611",
       "pr_url": null,
-      "cancel_requested": false
+      "cancel_requested": false,
+      "title": "ichunked(..., 0) raises islice's ValueError on a nonempty iterable",
+      "waiting": null,
+      "attempts": 1,
+      "attempt": 1,
+      "trace": "eeeeererrrwfeeeerefeeeeee"
     }
   ],
   "total": 5,

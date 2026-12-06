@@ -1,53 +1,89 @@
 /*
-  Direction A, "Magenta Line". In a glass cockpit the magenta line is the route the autopilot is
-  flying, so the accent marks only "where the agent is now": the current step, focus and the one
-  primary action. Verdict colours (green / red / amber) are separate and always come with an icon
-  and a word. Greys are true neutrals. Contrast pairs are checked in the review pass (WCAG AA).
+  "Green Build". Every test run is a grid of tests trying to get to green: red means the bug is
+  reproduced, green means the fix is proven. That grid is the identity. Boldness is spent there (the
+  test grid and the proof); everything else is quiet: a fog page, paper panels, pine ink.
+
+  Components use these tokens only. No cool hues anywhere (hue 200 to 300 is
+  banned by scripts/check-colors.mjs). Every text/background pair is AA-checked by
+  scripts/check-contrast.mjs. The one gradient in the app is the fade mask on the hero's test grid.
 */
 :root {
   color-scheme: light;
-  --bg: #f3f3f1;
-  --surface: #fbfbfa;
-  --raised: #ffffff;
-  --line: #d6d6d1;
-  --line-strong: #8a8a84;
-  --text: #1b1b1a;
-  --muted: #55554f;
-  --faint: #6b6b66;
 
-  --accent: #b0166c;
-  --accent-weak: #f6e1ec;
-  --on-accent: #ffffff;
+  /* surfaces */
+  --fog: #e8ece4;            /* page background */
+  --paper: #f8faf5;          /* panels */
+  --line: #c5cec3;           /* borders that need to be seen */
+  --line-soft: #dde3da;      /* dividers inside panels */
 
-  --ok: #2b7337;
-  --ok-weak: #e3f0e4;
-  --bad: #b2352a;
-  --bad-weak: #f7e3e0;
-  --warn: #8a5800;
-  --warn-weak: #f5ead6;
+  /* text */
+  --pine: #16271f;           /* ink, primary buttons, dark sections */
+  --moss: #4a5a50;           /* secondary text */
+  --faint: #5b6b61;          /* tertiary text, still AA on fog and paper */
 
-  --add: #e3f0e3;
-  --add-strong: #c9e3c9;
-  --del: #f8e4e1;
-  --del-strong: #efc9c3;
+  /* ink as an interactive surface (inverts in dark mode) */
+  --ink: #16271f;
+  --on-ink: #f8faf5;
 
-  /* syntax highlighting (Shiki css-variables theme) */
-  --shiki-foreground: var(--text);
+  /* verdicts: fills for cells and solid panels, text colours for words on light grounds */
+  --pass: #2f9e5e;
+  --pass-text: #1e6b3e;
+  --pass-tint: #dcefe2;
+  --fail: #d4533b;
+  --fail-text: #9e3624;
+  --fail-tint: #f6ded8;
+  --neutral-cell: #c5d0c3;
+  --on-pass: #0d1a13;        /* text on a solid pass-green panel */
+  --edge: #7d8c82;           /* input borders and other edges that must reach 3:1 on paper */
+  --warn: #a8741a;          /* amber: running, queued, unverified */
+  --warn-text: #7a5000;
+  --warn-tint: #f3e7c9;
+
+  /* the dark pine panel (diffs, code, the "how it works" band): dark in both themes */
+  --sunk: #16271f;
+  --on-sunk: #e3eae2;
+  --on-sunk-muted: #9fb2a5;
+  --on-sunk-faint: #98ab9e;
+  --sunk-line: #2c3f34;
+  --sunk-add: #1f3b2b;
+  --sunk-del: #3b2420;
+  --sunk-pass: #4cc27e;
+  --sunk-fail: #e8735e;
+
+  /* syntax highlighting (Shiki css-variables theme), always on the pine panel */
+  --shiki-foreground: var(--on-sunk);
   --shiki-background: transparent;
-  --shiki-token-keyword: #8a3b12;
-  --shiki-token-string: #5a6516;
-  --shiki-token-string-expression: #5a6516;
-  --shiki-token-comment: var(--faint);
-  --shiki-token-constant: #8a3b12;
-  --shiki-token-function: var(--text);
-  --shiki-token-parameter: var(--text);
-  --shiki-token-punctuation: var(--muted);
-  --shiki-token-link: var(--accent);
+  --shiki-token-keyword: #f0a878;
+  --shiki-token-string: #bfd27a;
+  --shiki-token-string-expression: #bfd27a;
+  --shiki-token-comment: #8ba094;
+  --shiki-token-constant: #f0a878;
+  --shiki-token-function: var(--on-sunk);
+  --shiki-token-parameter: var(--on-sunk);
+  --shiki-token-punctuation: var(--on-sunk-muted);
+  --shiki-token-link: #7fd7a3;
 
-  --font: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* type */
+  --font-display: "Bricolage Grotesque", "Schibsted Grotesk", system-ui, sans-serif;
+  --font: "Schibsted Grotesk", system-ui, sans-serif;
+  --mono: "Fragment Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --t-xs: 0.8125rem;
+  --t-s: 0.875rem;
+  --t-m: 1rem;
+  --t-l: 1.1875rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --t-3xl: 2.75rem;
+  --t-hero: 4.25rem;
 
-  --r: 3px;
+  /* shape */
+  --r-panel: 18px;
+  --r-tile: 10px;
+  --r-cell: 6px;
+  --r-pill: 999px;
+  --shadow: 0 1px 2px rgb(22 39 31 / 0.06), 0 10px 28px rgb(22 39 31 / 0.09);
+
+  /* space */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -55,67 +91,65 @@
   --s5: 24px;
   --s6: 32px;
   --s7: 48px;
+  --s8: 72px;
 
+  --rail: 232px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Dark: mid-graphite, not near-black. Listed twice: once for the OS setting, once for the manual toggle. */
+/* Dark follows the OS, with a manual toggle. Listed twice: once for the OS setting, once for the toggle. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #1d1d1c;
-    --surface: #242423;
-    --raised: #2b2b29;
-    --line: #3a3a38;
-    --line-strong: #7a7a74;
-    --text: #ececea;
-    --muted: #b0b0aa;
-    --faint: #93938d;
-    --accent: #ee62ae;
-    --accent-weak: #3c2231;
-    --on-accent: #1d1d1c;
-    --ok: #74c47f;
-    --ok-weak: #1f3323;
-    --bad: #f07568;
-    --bad-weak: #3d2421;
-    --warn: #e8b04f;
-    --warn-weak: #3a2f1b;
-    --add: #1f3122;
-    --add-strong: #2a4a2f;
-    --del: #3a2421;
-    --del-strong: #5a302a;
-    --shiki-token-keyword: #e89b6c;
-    --shiki-token-string: #bcc66e;
-    --shiki-token-string-expression: #bcc66e;
-    --shiki-token-constant: #e89b6c;
+    --fog: #14221b;
+    --paper: #1b2c23;
+    --line: #35493d;
+    --line-soft: #2c3f34;
+    --pine: #e3eae2;
+    --moss: #9fb2a5;
+    --faint: #8ea296;
+    --ink: #e3eae2;
+    --on-ink: #14221b;
+    --pass: #4cc27e;
+    --pass-text: #4cc27e;
+    --pass-tint: #1f3a2b;
+    --fail: #e8735e;
+    --fail-text: #e8735e;
+    --fail-tint: #3a2420;
+    --neutral-cell: #2f4237;
+    --on-pass: #0d1a13;
+    --edge: #6b8275;
+    --warn: #d9a441;
+    --warn-text: #e0b050;
+    --warn-tint: #3a2f1b;
+    --sunk: #0e1a14;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1d1d1c;
-  --surface: #242423;
-  --raised: #2b2b29;
-  --line: #3a3a38;
-  --line-strong: #7a7a74;
-  --text: #ececea;
-  --muted: #b0b0aa;
-  --faint: #93938d;
-  --accent: #ee62ae;
-  --accent-weak: #3c2231;
-  --on-accent: #1d1d1c;
-  --ok: #74c47f;
-  --ok-weak: #1f3323;
-  --bad: #f07568;
-  --bad-weak: #3d2421;
-  --warn: #e8b04f;
-  --warn-weak: #3a2f1b;
-  --add: #1f3122;
-  --add-strong: #2a4a2f;
-  --del: #3a2421;
-  --del-strong: #5a302a;
-  --shiki-token-keyword: #e89b6c;
-  --shiki-token-string: #bcc66e;
-  --shiki-token-string-expression: #bcc66e;
-  --shiki-token-constant: #e89b6c;
+  --fog: #14221b;
+  --paper: #1b2c23;
+  --line: #35493d;
+  --line-soft: #2c3f34;
+  --pine: #e3eae2;
+  --moss: #9fb2a5;
+  --faint: #8ea296;
+  --ink: #e3eae2;
+  --on-ink: #14221b;
+  --pass: #4cc27e;
+  --pass-text: #4cc27e;
+  --pass-tint: #1f3a2b;
+  --fail: #e8735e;
+  --fail-text: #e8735e;
+  --fail-tint: #3a2420;
+  --neutral-cell: #2f4237;
+  --on-pass: #0d1a13;
+  --edge: #6b8275;
+  --warn: #d9a441;
+  --warn-text: #e0b050;
+  --warn-tint: #3a2f1b;
+  --sunk: #0e1a14;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35);
 }

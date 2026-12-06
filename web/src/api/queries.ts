@@ -42,8 +42,13 @@ async function orNull<T>(load: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/** Health, polled faster while a run is going so the top bar's route line starts and stops promptly. */
 export const useHealth = () =>
-  useQuery({ queryKey: keys.health, queryFn: api.health, refetchInterval: DEMO ? false : 15_000 });
+  useQuery({
+    queryKey: keys.health,
+    queryFn: api.health,
+    refetchInterval: (q) => (DEMO ? false : (q.state.data?.queue.running ?? 0) > 0 ? 5_000 : 15_000),
+  });
 
 /** Token use per provider (live only: the demo has no usage data). */
 export const useUsage = () =>

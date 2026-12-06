@@ -42,8 +42,10 @@ export function VerdictBadge({ verdict, status, detail, large = false }: {
   return (
     <span className={`badge tone-${tone}${large ? " badge-large" : ""}`} data-tone={tone}>
       <Icon className={spinning ? "icon spin" : "icon"} aria-hidden="true" strokeWidth={2.25} />
-      <span className="badge-label">{label}</span>
-      {detail ? <small className="badge-detail">{detail}</small> : null}
+      <span className="badge-text">
+        <span className="badge-label">{label}</span>
+        {detail ? <span className="badge-detail">, {detail}</span> : null}
+      </span>
     </span>
   );
 }

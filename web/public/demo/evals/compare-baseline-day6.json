@@ -22,7 +22,8 @@
         "steps": 25,
         "tokens": 90620,
         "seconds": 1021.0,
-        "difficulty": "hard"
+        "difficulty": "hard",
+        "trace": "eeeeeeeewpwfeeeeeeeeeeefe"
       },
       "b": {
         "category": "no source change",
@@ -30,7 +31,8 @@
         "steps": 25,
         "tokens": 82367,
         "seconds": 1024.0,
-        "difficulty": "hard"
+        "difficulty": "hard",
+        "trace": "eeeeeerrwpwfeeeeeerrrrfee"
       }
     },
     {
@@ -43,7 +45,8 @@
         "steps": 25,
         "tokens": 110469,
         "seconds": 1207.4,
-        "difficulty": "easy"
+        "difficulty": "easy",
+        "trace": "eeerwfewpfeeeefeeeefeeeef"
       },
       "b": {
         "category": "fix breaks existing tests",
@@ -51,7 +54,8 @@
         "steps": 25,
         "tokens": 115324,
         "seconds": 1262.7,
-        "difficulty": "easy"
+        "difficulty": "easy",
+        "trace": "eerwfeewfeeeeefeeeeefeeee"
       }
     },
     {
@@ -64,7 +68,8 @@
         "steps": 13,
         "tokens": 40749,
         "seconds": 485.1,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eeeerwfeewppd"
       },
       "b": {
         "category": "resolved",
@@ -72,7 +77,8 @@
         "steps": 10,
         "tokens": 31589,
         "seconds": 363.2,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eerfwfewpp"
       }
     },
     {
@@ -85,7 +91,8 @@
         "steps": 25,
         "tokens": 74233,
         "seconds": 1035.1,
-        "difficulty": "easy"
+        "difficulty": "easy",
+        "trace": "eeeeeeereeeeeeeeeeeeeeeew"
       },
       "b": {
         "category": "resolved",
@@ -93,7 +100,8 @@
         "steps": 15,
         "tokens": 37081,
         "seconds": 365.2,
-        "difficulty": "easy"
+        "difficulty": "easy",
+        "trace": "eeeeeerrwfewppd"
       }
     },
     {
@@ -106,7 +114,8 @@
         "steps": 16,
         "tokens": 48298,
         "seconds": 483.8,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eeeeewfeeeeewppd"
       },
       "b": {
         "category": "no source change",
@@ -114,7 +123,8 @@
         "steps": 25,
         "tokens": 77853,
         "seconds": 905.3,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eeeeererrrwfeeeerefeeeeee"
       }
     },
     {
@@ -127,7 +137,8 @@
         "steps": 25,
         "tokens": 99736,
         "seconds": 1294.9,
-        "difficulty": "hard"
+        "difficulty": "hard",
+        "trace": "eeeeeeeeeeewfeeeeefeeewee"
       },
       "b": {
         "category": "no source change",
@@ -135,7 +146,8 @@
         "steps": 25,
         "tokens": 102756,
         "seconds": 1263.2,
-        "difficulty": "hard"
+        "difficulty": "hard",
+        "trace": "eeeeerewfeeeeeefeeeeeerrr"
       }
     },
     {
@@ -148,7 +160,8 @@
         "steps": 25,
         "tokens": 97366,
         "seconds": 1025.8,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eeeeeeeeeerrewfeeeeeeeeee"
       },
       "b": {
         "category": "no source change",
@@ -156,7 +169,8 @@
         "steps": 25,
         "tokens": 75185,
         "seconds": 1020.7,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eeeeeerrrpwfeeereeerrrrrr"
       }
     },
     {
@@ -169,7 +183,8 @@
         "steps": 25,
         "tokens": 80010,
         "seconds": 964.1,
-        "difficulty": "easy"
+        "difficulty": "easy",
+        "trace": "eeeereeeeeeeeeeeeeeeepeee"
       },
       "b": {
         "category": "no source change",
@@ -177,7 +192,8 @@
         "steps": 25,
         "tokens": 69314,
         "seconds": 904.4,
-        "difficulty": "easy"
+        "difficulty": "easy",
+        "trace": "eeeeeerrrrrrrwfeeeeeerrrr"
       }
     },
     {
@@ -190,7 +206,8 @@
         "steps": 25,
         "tokens": 109477,
         "seconds": 1168.6,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eereewfeewfrereeeerereeee"
       },
       "b": {
         "category": "resolved",
@@ -198,7 +215,8 @@
         "steps": 25,
         "tokens": 90128,
         "seconds": 969.7,
-        "difficulty": "medium"
+        "difficulty": "medium",
+        "trace": "eeeeeerrrrrrrrrwfeewfeeew"
       }
     }
   ],
@@ -210,7 +228,8 @@
       "steps": 25,
       "tokens": 69351,
       "seconds": 788.5,
-      "difficulty": "medium"
+      "difficulty": "medium",
+      "trace": "eeeeeerrrrrrrpeeeeeerrrrr"
     },
     {
       "case_id": "humanize-333",
@@ -219,7 +238,8 @@
       "steps": 25,
       "tokens": 71345,
       "seconds": 788.3,
-      "difficulty": "easy"
+      "difficulty": "easy",
+      "trace": "eeeerwfeeeerereerrrrrrrrr"
     },
     {
       "case_id": "tenacity-478",
@@ -228,7 +248,8 @@
       "steps": 25,
       "tokens": 88183,
       "seconds": 1146.1,
-      "difficulty": "hard"
+      "difficulty": "hard",
+      "trace": "eeeeepeewfeeeeerefeeeeefe"
     }
   ],
   "categories": [

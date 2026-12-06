@@ -1,0 +1,51 @@
+{
+  "name": "day11-smoke",
+  "created": "2026-11-30",
+  "autopilot_commit": "7d371bd-dirty",
+  "models": {
+    "groq": "openai/gpt-oss-120b"
+  },
+  "provider": "groq",
+  "max_steps": 25,
+  "headline": {
+    "resolved": 2,
+    "scored": 2,
+    "total": 2,
+    "excluded": 0
+  },
+  "cases": [
+    {
+      "case_id": "inflect-242",
+      "difficulty": "easy",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 18,
+      "tokens": 45887,
+      "seconds": 489.6,
+      "run_id": "20261130-121228",
+      "note": "attempt 1 of 1 kept",
+      "trace": "eeeeeerrrrrwfewppd"
+    },
+    {
+      "case_id": "tabulate-267",
+      "difficulty": "easy",
+      "category": "resolved",
+      "verdict": "verified",
+      "steps": 24,
+      "tokens": 134132,
+      "seconds": 4400.2,
+      "run_id": "20261130-132405",
+      "note": "attempt 2 of 2 kept",
+      "trace": "eeeeeeerrrwfeeeewererppd"
+    }
+  ],
+  "by_difficulty": {
+    "easy": {
+      "resolved": 2,
+      "scored": 2
+    }
+  },
+  "categories": {
+    "resolved": 2
+  }
+}

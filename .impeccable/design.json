@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T05:43:12.883Z",
+  "title": "Design System: Autopilot",
+  "extensions": {
+    "colorMeta": {
+      "fog": {
+        "role": "neutral",
+        "displayName": "Fog",
+        "canonical": "#e8ece4",
+        "darkValue": "#14221b"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f8faf5",
+        "darkValue": "#1b2c23"
+      },
+      "pine": {
+        "role": "primary",
+        "displayName": "Pine",
+        "canonical": "#16271f",
+        "darkValue": "#e3eae2"
+      },
+      "moss": {
+        "role": "neutral",
+        "displayName": "Moss",
+        "canonical": "#4a5a50",
+        "darkValue": "#9fb2a5"
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "#5b6b61",
+        "darkValue": "#8ea296"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#c5cec3",
+        "darkValue": "#35493d"
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Line soft",
+        "canonical": "#dde3da",
+        "darkValue": "#2c3f34"
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#7d8c82",
+        "darkValue": "#6b8275"
+      },
+      "pass": {
+        "role": "secondary",
+        "displayName": "Pass",
+        "canonical": "#2f9e5e",
+        "darkValue": "#4cc27e"
+      },
+      "pass-text": {
+        "role": "secondary",
+        "displayName": "Pass text",
+        "canonical": "#1e6b3e",
+        "darkValue": "#4cc27e"
+      },
+      "pass-tint": {
+        "role": "secondary",
+        "displayName": "Pass tint",
+        "canonical": "#dcefe2",
+        "darkValue": "#1f3a2b"
+      },
+      "on-pass": {
+        "role": "neutral",
+        "displayName": "On pass",
+        "canonical": "#0d1a13",
+        "darkValue": "#0d1a13"
+      },
+      "fail": {
+        "role": "secondary",
+        "displayName": "Fail",
+        "canonical": "#d4533b",
+        "darkValue": "#e8735e"
+      },
+      "fail-text": {
+        "role": "secondary",
+        "displayName": "Fail text",
+        "canonical": "#9e3624",
+        "darkValue": "#e8735e"
+      },
+      "fail-tint": {
+        "role": "secondary",
+        "displayName": "Fail tint",
+        "canonical": "#f6ded8",
+        "darkValue": "#3a2420"
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warn",
+        "canonical": "#a8741a",
+        "darkValue": "#d9a441"
+      },
+      "warn-text": {
+        "role": "tertiary",
+        "displayName": "Warn text",
+        "canonical": "#7a5000",
+        "darkValue": "#e0b050"
+      },
+      "warn-tint": {
+        "role": "tertiary",
+        "displayName": "Warn tint",
+        "canonical": "#f3e7c9",
+        "darkValue": "#3a2f1b"
+      },
+      "neutral-cell": {
+        "role": "neutral",
+        "displayName": "Neutral cell",
+        "canonical": "#c5d0c3",
+        "darkValue": "#2f4237"
+      },
+      "sunk": {
+        "role": "neutral",
+        "displayName": "Pine panel",
+        "canonical": "#16271f",
+        "darkValue": "#0e1a14"
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "The overview headline, Bricolage Grotesque 800."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Run page title (the issue title) and page titles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Overview section headlines and eval names; the big score is larger."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings such as Recent runs and The proof."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Run row titles and the outcome sentence."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose and table cells."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Metadata, help text and badges."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Fact labels, table headers, proof row labels. Sentence case."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Fragment Mono for code, diffs and case or run ids only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow",
+        "value": "0 1px 2px rgb(22 39 31 / 0.06), 0 10px 28px rgb(22 39 31 / 0.09)",
+        "purpose": "The single soft shadow on raised cards: the proof card, the step list, verifier checks."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Every transition and animation."
+      },
+      {
+        "name": "grid-sweep",
+        "value": "opacity 280ms ease-out per column, columns staggered across 2.6s",
+        "purpose": "The hero test grid's one sequence."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.97), 120ms ease-out",
+        "purpose": "Button active state."
+      },
+      {
+        "name": "disclosure",
+        "value": "transform: rotate(90deg), 150ms ease-out",
+        "purpose": "The step chevron."
+      },
+      {
+        "name": "arrive",
+        "value": "from opacity 0, translateY(4px); 220ms ease-out",
+        "purpose": "The newest step in a live run."
+      },
+      {
+        "name": "pulse",
+        "value": "opacity 1 to 0.5, 1.4-1.6s ease-in-out infinite",
+        "purpose": "Skeletons, the live matrix slot, the rail dots. Stopped under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1100px"
+      },
+      {
+        "name": "rail",
+        "value": "900px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": {
+    "0": {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in a region: Start a run, Replay the proof.",
+      "html": "<button class=\"ds-btn-primary\">Start a run</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 24px;font:650 1rem/1.2 var(--font,'Schibsted Grotesk',system-ui,sans-serif);color:#f8faf5;background:#16271f;border:1.5px solid #16271f;border-radius:999px;cursor:pointer}"
+    },
+    "1": {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined pill for the other actions.",
+      "html": "<button class=\"ds-btn\">Browse the runs</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 24px;font:650 1rem/1.2 var(--font,'Schibsted Grotesk',system-ui,sans-serif);color:#16271f;background:transparent;border:1.5px solid #16271f;border-radius:999px;cursor:pointer}"
+    },
+    "2": {
+      "name": "Verified Badge",
+      "kind": "badge",
+      "refersTo": "badge-verified",
+      "description": "Icon, word and detail: Verified, 9 of 9 checks.",
+      "html": "<span class=\"ds-badge\">Verified, 9 of 9 checks</span>",
+      "css": ".ds-badge{display:inline-flex;padding:4px 12px;border-radius:999px;background:#dcefe2;color:#1e6b3e;font:650 .875rem var(--font,'Schibsted Grotesk',system-ui,sans-serif)}"
+    },
+    "3": {
+      "name": "Rejected Badge",
+      "kind": "badge",
+      "refersTo": "badge-rejected",
+      "description": "Icon, word and detail for a run the verifier rejected.",
+      "html": "<span class=\"ds-badge-bad\">Rejected</span>",
+      "css": ".ds-badge-bad{display:inline-flex;padding:4px 12px;border-radius:999px;background:#f6ded8;color:#9e3624;font:650 .875rem var(--font,'Schibsted Grotesk',system-ui,sans-serif)}"
+    },
+    "4": {
+      "name": "Proof Before",
+      "kind": "panel",
+      "refersTo": "proof-before",
+      "description": "The failing test before the fix.",
+      "html": "<div class=\"ds-before\"><small>Before the fix</small><strong>Fails</strong> (returned 3, expected 2.5)</div>",
+      "css": ".ds-before{padding:16px 24px;border-radius:14px;background:#f6ded8;color:#9e3624;font:400 1.1875rem var(--font,'Schibsted Grotesk',system-ui,sans-serif)}.ds-before small{display:block;font-size:.8125rem;color:#4a5a50}"
+    },
+    "5": {
+      "name": "Proof After",
+      "kind": "panel",
+      "refersTo": "proof-after",
+      "description": "The passing run after the fix, solid pass green.",
+      "html": "<div class=\"ds-after\"><small>After the fix</small><strong>Passes</strong> (full suite 4 passed)</div>",
+      "css": ".ds-after{padding:16px 24px;border-radius:14px;background:#2f9e5e;color:#0d1a13;font:400 1.1875rem var(--font,'Schibsted Grotesk',system-ui,sans-serif)}.ds-after small{display:block;font-size:.8125rem}"
+    },
+    "6": {
+      "name": "Case Tile",
+      "kind": "tile",
+      "refersTo": "case-tile-resolved",
+      "description": "A resolved case; unresolved cases are outlined.",
+      "html": "<a class=\"ds-tile\">inflect-242<br>Resolved</a>",
+      "css": ".ds-tile{display:inline-block;padding:12px 16px;border-radius:10px;background:#2f9e5e;color:#0d1a13;font:600 .8125rem var(--font,'Schibsted Grotesk',system-ui,sans-serif)}"
+    },
+    "7": {
+      "name": "Diff Panel",
+      "kind": "panel",
+      "refersTo": "diff-panel",
+      "description": "Code and diffs on the pine panel.",
+      "html": "<pre class=\"ds-diff\">+ mid = n // 2</pre>",
+      "css": ".ds-diff{margin:0;padding:24px;border-radius:18px;background:#16271f;color:#e3eae2;font:400 .8125rem/1.6 var(--mono,'Fragment Mono',monospace)}"
+    }
+  },
+  "narrative": {
+    "northStar": "Green Build",
+    "overview": "Every run is a grid of tests trying to get to green. Red means the bug is reproduced; green means the fix is proven. The interface spends its boldness on that picture (the overview test grid and the run matrix) and keeps everything else quiet: a fog page, paper panels, pine ink, one soft shadow.",
+    "keyCharacteristics": [
+      "Fog page, paper panels, pine ink; pass green and fail red are the only saturated colours.",
+      "Verdicts pair colour with an icon and words.",
+      "Bricolage Grotesque 800 for headlines, Schibsted Grotesk for the interface, Fragment Mono only for code and ids.",
+      "The test grid and the run matrix mirror real data.",
+      "No gradients except the hero grid's fade mask."
+    ]
+  }
+}

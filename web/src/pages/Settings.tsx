@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { DEFAULT_API_URL, DEMO, clearToken, getApiUrl, saveConnection, setTheme, useSettings, type Theme } from "../config";
+import { DEFAULT_API_URL, DEMO, clearToken, getApiUrl, saveConnection, setBackground, setTheme, useSettings, type Theme } from "../config";
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: "system", label: "Follow the system" },
@@ -55,7 +55,7 @@ function Connection() {
 }
 
 export function Settings() {
-  const { theme } = useSettings();
+  const { theme, background } = useSettings();
   return (
     <div className="page narrow">
       <h1 className="page-title">Settings</h1>
@@ -71,6 +71,18 @@ export function Settings() {
             </label>
           ))}
         </fieldset>
+      </section>
+      <section className="panel" aria-labelledby="background-heading">
+        <h2 id="background-heading">Animated background</h2>
+        <label className="switch">
+          <input type="checkbox" role="switch" checked={background} onChange={(e) => setBackground(e.target.checked)} />
+          <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+          <span>Show the test grid on the overview</span>
+        </label>
+        <p className="help">
+          The grid turns from red to green once when the overview opens. It stops by itself, pauses while the tab is hidden, and
+          stays still if your system asks for reduced motion.
+        </p>
       </section>
     </div>
   );

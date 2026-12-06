@@ -35,6 +35,7 @@ export interface EvalCase {
   seconds: number | null;
   run_id: string | null;
   note: string | null;
+  trace?: string;
 }
 
 export interface CaseResult {
@@ -44,6 +45,7 @@ export interface CaseResult {
   steps: number | null;
   tokens: number | null;
   run_id: string | null;
+  trace?: string;
 }
 
 export type ChangeCode = "newly_resolved" | "regressed" | "still_resolved" | "still_unresolved" | "excluded" | "not_run";
@@ -55,6 +57,7 @@ export interface CompareSide {
   tokens: number | null;
   seconds: number | null;
   difficulty: string | null;
+  trace?: string;
 }
 
 export interface CompareCase {

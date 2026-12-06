@@ -10,7 +10,7 @@ export const DEFAULT_API_URL = import.meta.env.DEV || typeof window === "undefin
   ? "http://127.0.0.1:8000"
   : window.location.origin;
 
-const KEY = { apiUrl: "autopilot.apiUrl", token: "autopilot.token", theme: "autopilot.theme" } as const;
+const KEY = { apiUrl: "autopilot.apiUrl", token: "autopilot.token", theme: "autopilot.theme", background: "autopilot.background" } as const;
 const CHANGED = "autopilot:settings";
 
 export type Theme = "system" | "light" | "dark";
@@ -105,6 +105,16 @@ export function setTheme(theme: Theme): void {
   announce();
 }
 
+/** The animated test grid behind the overview. On by default; stored as "off" when switched off. */
+export function getBackground(): boolean {
+  return readKey(KEY.background) !== "off";
+}
+
+export function setBackground(on: boolean): void {
+  writeKey(KEY.background, on ? null : "off");
+  announce();
+}
+
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement;
   if (theme === "system") delete root.dataset.theme;
@@ -124,12 +134,14 @@ export interface SettingsSnapshot {
   apiUrl: string;
   hasToken: boolean;
   theme: Theme;
+  background: boolean;
 }
 
 let cached: SettingsSnapshot | null = null;
 function snapshot(): SettingsSnapshot {
-  const next = { apiUrl: getApiUrl(), hasToken: getToken() !== "", theme: getTheme() };
-  if (cached && cached.apiUrl === next.apiUrl && cached.hasToken === next.hasToken && cached.theme === next.theme) {
+  const next = { apiUrl: getApiUrl(), hasToken: getToken() !== "", theme: getTheme(), background: getBackground() };
+  if (cached && cached.apiUrl === next.apiUrl && cached.hasToken === next.hasToken && cached.theme === next.theme
+    && cached.background === next.background) {
     return cached;
   }
   cached = next;

@@ -211,3 +211,23 @@ def test_cleanup_keeps_runs_that_evals_the_demo_or_prs_use(tmp_path: Path) -> No
 
 def test_token_constant_is_still_the_fixture_token() -> None:
     assert TOKEN.startswith("test-token")
+
+
+# ---- redesign: the step trace in run lists --------------------------------------------------------------
+
+def test_step_kinds() -> None:
+    from autopilot.server.trace import step_kind
+    assert [step_kind("read_file", "calc.py (lines"), step_kind("edit_file", "Edited x"), step_kind("search_code", "ERROR: x"),
+            step_kind("run_tests", "exit_code=1\n"), step_kind("run_tests", "exit_code=0\n"), step_kind("finish", "Finished."),
+            step_kind(None, "(accepted as finish: x)"), step_kind(None, "(no tool call)"),
+            step_kind("run_command", "exit_code=2")] == list("ewrfpddnf")
+
+
+def test_runs_carry_their_trace(client: TestClient) -> None:
+    run_id = client.post("/api/runs", json={"local_example": "toy"}, headers=AUTH).json()["id"]
+    deadline = time.monotonic() + 5
+    while client.get(f"/api/runs/{run_id}").json()["status"] != "succeeded":
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    assert client.get(f"/api/runs/{run_id}").json()["trace"] == "eee"  # StepRunner: three read_file steps
+    assert client.get("/api/runs").json()["items"][0]["trace"] == "eee"

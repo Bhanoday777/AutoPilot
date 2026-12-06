@@ -19,6 +19,7 @@ from autopilot.server.schemas import (
     CreateRun, DiffOut, ErrorBody, RunList, RunOut, RunStatus, SourceType, StepOut, VerificationOut,
 )
 from autopilot.server.security import require_token
+from autopilot.server.trace import traces
 from autopilot.server.sse import stream_events
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
@@ -83,12 +84,16 @@ def list_runs(request: Request, status: RunStatus | None = None, verdict: str | 
     with session(request.app.state.engine) as s:
         total = s.exec(select(func.count()).select_from(query.subquery())).one()
         rows = s.exec(query.order_by(Run.queued_at.desc(), Run.id.desc()).offset(offset).limit(limit)).all()  # type: ignore[attr-defined]
-    return _out(RunList(items=[RunOut.of(r) for r in rows], total=int(total), limit=limit, offset=offset))
+    found = traces(request.app.state.engine, [r.id for r in rows])
+    items = [RunOut.of(r).model_copy(update={"trace": found.get(r.id, "")}) for r in rows]
+    return _out(RunList(items=items, total=int(total), limit=limit, offset=offset))
 
 
 @router.get("/{run_id}", response_model=RunOut, responses=ERRORS)
 def get_run(run_id: str, request: Request) -> Any:
-    return _out(RunOut.of(_get_run(request, run_id)))
+    run = _get_run(request, run_id)
+    trace = traces(request.app.state.engine, [run.id]).get(run.id, "")
+    return _out(RunOut.of(run).model_copy(update={"trace": trace}))
 
 
 @router.get("/{run_id}/steps", response_model=list[StepOut], responses=ERRORS)
